@@ -11,7 +11,7 @@ legacy/            original single-file simulator (untouched, used as test oracl
 packages/engine    pure-TS interpreter (no DOM), message keys instead of baked-in text
 content/           misconception taxonomy + question bank (JSON, zod)
 apps/web           Vite + React + TS site; question types in src/question-types
-apps/tutor-proxy   optional Claude tutor proxy (API key server-side)  [M7]
+apps/tutor-proxy   optional Claude tutor proxy (credentials stay server-side)
 ```
 
 ## Scripts
@@ -21,6 +21,15 @@ npm install
 npm run check        # lint + typecheck + tests
 npm run dev -w @scope/web   # http://localhost:5173
 ```
+
+Optional AI tutor (Settings → AI tutor). The site works fully without it.
+
+```
+ant auth login   # or set ANTHROPIC_API_KEY
+npm start -w @scope/tutor-proxy   # http://127.0.0.1:8787, Vite proxies /api/tutor to it
+```
+
+Proxy env: `PORT`, `HOST`, `ALLOWED_ORIGINS` (comma-separated, default `http://localhost:5173`).
 
 The sandbox accepts `?code=…&strict=1&step=N&mode=group|sub|step`, so any run can be linked to
 an exact step (the Replay button of the feedback card will use this).
@@ -109,3 +118,16 @@ an exact step (the Replay button of the feedback card will use this).
   wrong/revealed = 0. A misconception diagnosed from a wrong answer moves toward 0.
 - **Streak** counts consecutive local calendar days with at least one answer, and shows 0 once a
   day is missed.
+- **Tutor proxy on `node:http`**, not Hono: one POST route doesn't need a framework. Credentials
+  are read only by the server (`new Anthropic()`), never shipped to the browser.
+- **Tutor model** `claude-opus-5-5`, effort `low` (short Socratic replies). Server-side fallback
+  is on (`fallbacks: "default"`): if the model declines, the API retries on a fallback model
+  instead of failing; a real refusal still gets a fixed Azerbaijani reply.
+- **No answer on the first try:** on attempt 1 the proxy leaves the correct answer and the
+  explanation out of the prompt entirely, so the model can't leak it; later attempts include them
+  with an instruction to guide, not dictate. The question context is marked as data, not instructions.
+- **Abuse limits:** zod-validated, size-capped body (32 KB), JSON only, Origin allow-list,
+  30 req/hour per IP and 300/hour total. Missing credentials → 503, which the panel shows as
+  "not connected".
+- **Plain `fetch`** in the tutor panel instead of TanStack Query: one mutation with no caching.
+  Nothing is sent while the toggle is off (the panel isn't rendered).

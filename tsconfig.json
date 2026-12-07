@@ -1,4 +1,5 @@
 {
   "files": [],
-  "references": [{ "path": "packages/engine" }, { "path": "apps/web" }]
+  "references": [
+    { "path": "apps/tutor-proxy" },{ "path": "packages/engine" }, { "path": "apps/web" }]
 }

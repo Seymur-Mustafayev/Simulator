@@ -10,11 +10,13 @@ interface Settings {
   theme: Theme;
   mode: ViewMode;
   speed: number;
+  /** optional AI tutor; off by default, and nothing is sent anywhere while it is off */
+  tutor: boolean;
   set: (p: Partial<Omit<Settings, 'set'>>) => void;
 }
 
 export const useSettings = create<Settings>()(
-  persist((set) => ({ lang: 'az', theme: 'system', mode: 'sub', speed: 900, set: (p) => set(p) }), {
+  persist((set) => ({ lang: 'az', theme: 'system', mode: 'sub', speed: 900, tutor: false, set: (p) => set(p) }), {
     name: 'scope-settings',
     version: 1,
   }),

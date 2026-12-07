@@ -4,6 +4,10 @@ import { useSettings } from './settings';
 const az = {
   promptOrder: 'Engine bu kodu icra edəndə hadisələr hansı ardıcıllıqla baş verir? Kartları sırayla seç (lazımsız kart da ola bilər).',
   promptSpot: 'Bu kod xəta verirmi? Verirsə, hansı xəta və hansı sətirdə?',
+  tutorTitle: 'AI müəllim', tutorPlaceholder: 'Müəllimə sual ver…', tutorSend: 'Göndər', tutorThinking: 'Müəllim düşünür…',
+  tutorOffline: 'Müəllim hazırda qoşulmayıb: server işləmir və ya API açarı yoxdur.', tutorBusy: 'Çox sual verildi, bir az sonra yenə yoxla.',
+  tutorError: 'Müəllim cavab verə bilmədi. Yenə yoxla.', tutorNote: 'Müəllim Azərbaycan dilində cavab verir və ilk dəfə cavabı açmır. Sualın kodu və sənin cavabın serverə göndərilir.',
+  tutorSetting: 'AI müəllimi aç', tutorSettingNote: 'Sual altında Claude ilə söhbət paneli. Server tərəfdə API açarı lazımdır; söndürüləndə heç bir sorğu getmir.',
   boxWord: 'Qutu', seenWord: 'baxılıb', rightWord: 'düz',
   navReview: 'Təkrar', reviewTitle: 'Təkrar və irəliləyiş', dueToday: 'Bu gün təkrar ediləcək', noneDue: 'Bu gün təkrar ediləcək sual yoxdur. 🎉',
   streak: 'Ardıcıl gün', answered: 'Cavablanan sual', masteryTitle: 'Səhv təsəvvürlər üzrə ustalıq', notStarted: 'hələ başlanmayıb',
@@ -63,6 +67,10 @@ type Key = keyof typeof az;
 const en: Record<Key, string> = {
   promptOrder: 'When the Engine runs this code, in what order do these events happen? Pick the cards in order (some cards never happen).',
   promptSpot: 'Does this code throw? If so, which error and on which line?',
+  tutorTitle: 'AI tutor', tutorPlaceholder: 'Ask the tutor…', tutorSend: 'Send', tutorThinking: 'The tutor is thinking…',
+  tutorOffline: 'The tutor is not connected: the server is not running or has no API key.', tutorBusy: 'Too many questions; try again a little later.',
+  tutorError: 'The tutor could not answer. Try again.', tutorNote: 'The tutor answers in Azerbaijani and will not give away the answer the first time. The question code and your answer are sent to the server.',
+  tutorSetting: 'Turn on the AI tutor', tutorSettingNote: 'A chat panel with Claude under each question. Needs an API key on the server; when off, no request is ever made.',
   boxWord: 'Box', seenWord: 'seen', rightWord: 'right',
   navReview: 'Review', reviewTitle: 'Review and progress', dueToday: 'Due for review today', noneDue: 'Nothing is due for review today. 🎉',
   streak: 'Day streak', answered: 'Questions answered', masteryTitle: 'Mastery by misconception', notStarted: 'not started yet',

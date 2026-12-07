@@ -63,7 +63,7 @@ function Home() {
 
 function Settings() {
   const { t, lang } = useT();
-  const { theme, set } = useSettings();
+  const { theme, tutor, set } = useSettings();
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-6">
       <h1 className="text-2xl font-bold">{t('navSettings')}</h1>
@@ -81,6 +81,10 @@ function Settings() {
           <option value="light">{t('themeLight')}</option>
           <option value="dark">{t('themeDark')}</option>
         </select>
+      </label>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" className="mt-1" checked={tutor} onChange={(e) => set({ tutor: e.target.checked })} />
+        <span><b>{t('tutorSetting')}</b><br /><span className="text-sm text-muted">{t('tutorSettingNote')}</span></span>
       </label>
     </div>
   );

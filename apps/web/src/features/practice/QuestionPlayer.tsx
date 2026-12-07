@@ -7,6 +7,8 @@ import type { Question } from '../../content/bank';
 import { questionType } from '../../question-types/registry';
 import type { GradeResult } from '../../question-types/types';
 import { FeedbackCard } from './FeedbackCard';
+import { TutorPanel } from './TutorPanel';
+import { useSettings } from '../../settings';
 import { useProgress } from '../../progress/store';
 
 /** One question: run the engine for ground truth, collect an answer, grade it. Remount per question (key=q.id). */
@@ -21,6 +23,7 @@ export function QuestionPlayer({ q }: { q: Question }) {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const record = useProgress((p) => p.record);
+  const tutorOn = useSettings((s) => s.tutor);
   const recorded = useRef(false);
   // only the first verdict of a visit counts for spaced repetition; retries are practice
   const finish = (r: GradeResult<unknown>, wasRevealed: boolean) => {
@@ -86,6 +89,7 @@ export function QuestionPlayer({ q }: { q: Question }) {
         </>
       )}
       {result && steps && <FeedbackCard q={q} steps={steps} result={result} revealed={revealed} hintsUsed={hintsUsed} />}
+      {tutorOn && steps && <TutorPanel q={q} steps={steps} result={result} />}
     </article>
   );
 }

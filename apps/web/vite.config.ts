@@ -5,4 +5,6 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   worker: { format: 'es' },
+  // the optional AI tutor: same-origin /api/tutor → local proxy, which holds the API key
+  server: { proxy: { '/api/tutor': 'http://127.0.0.1:8787' } },
 });
