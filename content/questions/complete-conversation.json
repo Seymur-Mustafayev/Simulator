@@ -1,0 +1,89 @@
+[
+  {
+    "id": "cc-lexical-not-dynamic", "chapter": 2, "topic": "lexical-scope", "type": "complete-conversation", "difficulty": 2,
+    "code": "var x = 'global';\nfunction show() {\n  console.log(x);\n}\nfunction run() {\n  var x = 'local';\n  show();\n}\nrun();",
+    "names": ["x"],
+    "distractors": [
+      { "text": { "az": "Səni çağıran run funksiyasının x-ini verirəm: 'local'.", "en": "I give you the x of run, which called you: 'local'." }, "misconceptionIds": ["dynamic-scope-confusion"] }
+    ],
+    "misconceptionIds": ["dynamic-scope-confusion"],
+    "hints": [
+      { "az": "Hər cavab axtarışın başladığı qutudan yuxarı gedir.", "en": "Each reply goes up from the bucket where the lookup starts." },
+      { "az": "show-un içindəki axtarış run-ın qutusundan keçmir.", "en": "The lookup inside show does not pass through run's bucket." }
+    ],
+    "explanation": {
+      "az": "Global x və run-ın x-i öz qutularında tapılır. show-dakı x isə show → global yolu ilə global qutuda tapılır.",
+      "en": "The global x and run's x are found in their own buckets. The x in show is found in the global bucket via show → global."
+    }
+  },
+  {
+    "id": "cc-shadow", "chapter": 2, "topic": "shadowing", "type": "complete-conversation", "difficulty": 2,
+    "code": "var n = 1;\nfunction f() {\n  var n = 2;\n  console.log(n);\n}\nf();",
+    "names": ["n"],
+    "distractors": [
+      { "text": { "az": "f-in qutusunda n var, amma global n daha əvvəl yaranıb, onu verirəm.", "en": "f's bucket has an n, but the global n was created first, so I give you that one." }, "misconceptionIds": ["shadowing-lookup-order"] }
+    ],
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "Axtarış ən içəridəki qutudan başlayır.", "en": "A lookup starts at the innermost bucket." },
+      { "az": "Ad tapılan kimi axtarış dayanır.", "en": "The lookup stops as soon as the name is found." }
+    ],
+    "explanation": {
+      "az": "Global n global qutuda, f-in içindəki iki n isə f-in qutusunda tapılır; global n kölgədə qalır.",
+      "en": "The global n is found in the global bucket; both n's inside f are found in f's bucket, and the global n stays in the shadow."
+    }
+  },
+  {
+    "id": "cc-tdz", "chapter": 2, "topic": "tdz", "type": "complete-conversation", "difficulty": 3,
+    "code": "let a = 1;\n{\n  console.log(a);\n  let a = 2;\n}",
+    "names": ["a"],
+    "distractors": [
+      { "text": { "az": "Blokda a hələ yoxdur, ona görə global a-nı verirəm: 1.", "en": "The block has no a yet, so I give you the global a: 1." }, "misconceptionIds": ["let-not-hoisted"] },
+      { "text": { "az": "Blokda a var, dəyəri: undefined.", "en": "The block has an a, its value is undefined." }, "misconceptionIds": ["tdz-vs-undefined"] }
+    ],
+    "misconceptionIds": ["let-not-hoisted", "tdz-vs-undefined"],
+    "hints": [
+      { "az": "Blokun let a-sı kompilyasiyada artıq qutudadır.", "en": "The block's let a is already in its bucket since compilation." },
+      { "az": "Amma `let a = 2` sətri hələ icra olunmayıb.", "en": "But the line `let a = 2` has not run yet." }
+    ],
+    "explanation": {
+      "az": "Birinci cavab: global qutuda tapıldı. İkinci: blokun qutusunda tapıldı, amma kilidlidir (TDZ) → ReferenceError.",
+      "en": "First reply: found in the global bucket. Second: found in the block's bucket, but locked (TDZ) → ReferenceError."
+    }
+  },
+  {
+    "id": "cc-accidental-global", "chapter": 1, "topic": "accidental-global", "type": "complete-conversation", "difficulty": 2,
+    "code": "function f() {\n  y = 1;\n}\nf();\nconsole.log(y);",
+    "names": ["y"],
+    "distractors": [
+      { "text": { "az": "y heç yerdə yoxdur. ReferenceError!", "en": "There is no y anywhere. ReferenceError!" }, "misconceptionIds": ["accidental-global"] }
+    ],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Birinci istinad TARGET-dir və kod strict mode-da deyil.", "en": "The first reference is a TARGET and the code is not in strict mode." },
+      { "az": "İkinci istinad zamanı y artıq hardadır?", "en": "By the second reference, where is y?" }
+    ],
+    "explanation": {
+      "az": "TARGET y tapılmır, Scope Manager global qutuda yeni y yaradır. SOURCE y sonra orada tapılır.",
+      "en": "The TARGET y is not found, so the Scope Manager creates a new y in the global bucket. The SOURCE y is later found there."
+    }
+  },
+  {
+    "id": "cc-hoisted-var", "chapter": 1, "topic": "hoisting", "type": "complete-conversation", "difficulty": 1,
+    "code": "console.log(a);\nvar a = 2;",
+    "names": ["a"],
+    "distractors": [
+      { "text": { "az": "a hələ elan olunmayıb. ReferenceError!", "en": "a has not been declared yet. ReferenceError!" }, "misconceptionIds": ["tdz-vs-undefined"] },
+      { "text": { "az": "global qutusunda tapdım. Dəyəri: 2", "en": "Found it in the global bucket. Value: 2" }, "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["tdz-vs-undefined", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "var a kompilyasiyada global qutuya yazılıb.", "en": "var a was registered in the global bucket at compilation." },
+      { "az": "`= 2` hələ icra olunmayıb.", "en": "`= 2` has not run yet." }
+    ],
+    "explanation": {
+      "az": "SOURCE a global qutuda tapılır, dəyəri undefined-dir. Sonra TARGET a da global qutuda tapılır və 2 yazılır.",
+      "en": "SOURCE a is found in the global bucket with the value undefined. Then TARGET a is also found there and 2 is written."
+    }
+  }
+]

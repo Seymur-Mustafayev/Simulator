@@ -1,0 +1,114 @@
+[
+  {
+    "id": "se-tdz-in-function", "chapter": 1, "topic": "tdz", "type": "spot-error", "difficulty": 1,
+    "code": "function f() {\n  console.log(x);\n  let x = 1;\n}\nf();",
+    "kindMisconceptions": { "none": ["tdz-vs-undefined"], "TypeError": ["tdz-vs-undefined"] },
+    "misconceptionIds": ["tdz-vs-undefined"],
+    "hints": [
+      { "az": "x f-in qutusunda var, amma hansı vəziyyətdə?", "en": "x is in f's bucket, but in what state?" },
+      { "az": "Kilidli dəyişəni oxumaq undefined vermir.", "en": "Reading a locked variable does not give undefined." }
+    ],
+    "explanation": {
+      "az": "2-ci sətirdə x TDZ-dədir (let elanı hələ icra olunmayıb) → ReferenceError.",
+      "en": "On line 2, x is in the TDZ (the let declaration has not run yet) → ReferenceError."
+    }
+  },
+  {
+    "id": "se-fn-expression-early", "chapter": 1, "topic": "hoisting", "type": "spot-error", "difficulty": 2,
+    "code": "go();\nvar go = function () {};",
+    "kindMisconceptions": { "ReferenceError": ["function-hoisting-vs-expression"], "none": ["function-hoisting-vs-expression"] },
+    "misconceptionIds": ["function-hoisting-vs-expression"],
+    "hints": [
+      { "az": "go qutudadırmı? Dəyəri nədir?", "en": "Is go in a bucket? What is its value?" },
+      { "az": "undefined-i çağırmaq hansı xətadır?", "en": "Which error is calling undefined?" }
+    ],
+    "explanation": {
+      "az": "`var go` hoist olunub və undefined-dir; funksiya ona hələ verilməyib. undefined() → TypeError, 1-ci sətir.",
+      "en": "`var go` is hoisted and undefined; the function has not been assigned yet. undefined() → TypeError, line 1."
+    }
+  },
+  {
+    "id": "se-sloppy-no-error", "chapter": 1, "topic": "accidental-global", "type": "spot-error", "difficulty": 2,
+    "code": "function f() {\n  z = 1;\n}\nf();\nconsole.log(z);",
+    "kindMisconceptions": { "ReferenceError": ["accidental-global"] },
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Kod strict mode-dadırmı?", "en": "Is the code in strict mode?" },
+      { "az": "Adi rejimdə tapılmayan TARGET nə yaradır?", "en": "In sloppy mode, what does a missing TARGET create?" }
+    ],
+    "explanation": {
+      "az": "Xəta yoxdur: `z = 1` global z yaradır və console.log onu tapır.",
+      "en": "No error: `z = 1` creates a global z and console.log finds it."
+    }
+  },
+  {
+    "id": "se-strict-undeclared", "chapter": 1, "topic": "accidental-global", "type": "spot-error", "difficulty": 2,
+    "code": "'use strict';\nfunction g() {\n  u = 1;\n}\ng();",
+    "kindMisconceptions": { "none": ["accidental-global"] },
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Birinci sətirə bax.", "en": "Look at line 1." },
+      { "az": "Strict mode-da tapılmayan TARGET global yaratmır.", "en": "In strict mode a missing TARGET does not create a global." }
+    ],
+    "explanation": {
+      "az": "'use strict' var. `u = 1`-də u heç bir qutuda yoxdur → ReferenceError, 3-cü sətir.",
+      "en": "'use strict' is on. In `u = 1`, u is in no bucket → ReferenceError, line 3."
+    }
+  },
+  {
+    "id": "se-let-out-of-block", "chapter": 2, "topic": "block-scope", "type": "spot-error", "difficulty": 1,
+    "code": "if (true) {\n  let msg = 'hi';\n}\nconsole.log(msg);",
+    "kindMisconceptions": { "none": ["var-function-scoped-vs-block"] },
+    "misconceptionIds": ["var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "msg hansı qutudadır?", "en": "Which bucket is msg in?" },
+      { "az": "4-cü sətirdən axtarış if blokunun qutusuna girə bilərmi?", "en": "Can a lookup from line 4 get into the if block's bucket?" }
+    ],
+    "explanation": {
+      "az": "let msg if blokunun qutusundadır. 4-cü sətirdəki axtarış yalnız global qutuya baxır → ReferenceError.",
+      "en": "let msg is in the if block's bucket. The lookup on line 4 only checks the global bucket → ReferenceError."
+    }
+  },
+  {
+    "id": "se-var-out-of-block", "chapter": 2, "topic": "block-scope", "type": "spot-error", "difficulty": 1,
+    "code": "if (true) {\n  var msg = 'hi';\n}\nconsole.log(msg);",
+    "kindMisconceptions": { "ReferenceError": ["var-function-scoped-vs-block"] },
+    "misconceptionIds": ["var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "var bloklara məhəl qoyurmu?", "en": "Does var care about blocks?" },
+      { "az": "msg hansı qutuya düşür?", "en": "Which bucket does msg land in?" }
+    ],
+    "explanation": {
+      "az": "Xəta yoxdur: var msg global qutuya düşür, console.log onu tapır.",
+      "en": "No error: var msg lands in the global bucket, and console.log finds it."
+    }
+  },
+  {
+    "id": "se-const-reassign", "chapter": 2, "topic": "declarations", "type": "spot-error", "difficulty": 2,
+    "code": "const k = 1;\nk = 2;",
+    "kindMisconceptions": { "none": ["assignment-vs-declaration"], "ReferenceError": ["assignment-vs-declaration"] },
+    "misconceptionIds": ["assignment-vs-declaration"],
+    "hints": [
+      { "az": "`k = 2` mənimsətmədir. TARGET k tapılırmı?", "en": "`k = 2` is an assignment. Is the TARGET k found?" },
+      { "az": "Tapılan k const-dur.", "en": "The k that is found is a const." }
+    ],
+    "explanation": {
+      "az": "TARGET k tapılır, amma const-a yenidən dəyər yazmaq olmaz → TypeError, 2-ci sətir.",
+      "en": "The TARGET k is found, but a const cannot be written again → TypeError, line 2."
+    }
+  },
+  {
+    "id": "se-dynamic-scope", "chapter": 2, "topic": "lexical-scope", "type": "spot-error", "difficulty": 3,
+    "code": "function show() {\n  console.log(secret);\n}\nfunction run() {\n  var secret = 42;\n  show();\n}\nrun();",
+    "kindMisconceptions": { "none": ["dynamic-scope-confusion"] },
+    "misconceptionIds": ["dynamic-scope-confusion"],
+    "hints": [
+      { "az": "show-un qutusundan yuxarı qalxanda hansı qutulara baxılır?", "en": "Going up from show's bucket, which buckets are checked?" },
+      { "az": "run-ın qutusu show-un scope zəncirindədirmi?", "en": "Is run's bucket on show's scope chain?" }
+    ],
+    "explanation": {
+      "az": "show global səviyyədə yazılıb: axtarış show → global. secret yalnız run-ın qutusundadır → ReferenceError, 2-ci sətir.",
+      "en": "show is written at the global level: the lookup goes show → global. secret is only in run's bucket → ReferenceError, line 2."
+    }
+  }
+]

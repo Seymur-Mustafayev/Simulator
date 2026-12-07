@@ -1,0 +1,95 @@
+[
+  {
+    "id": "so-write-then-read", "chapter": 1, "topic": "target-source", "type": "step-order", "difficulty": 1,
+    "code": "var a = 1;\nconsole.log(a);",
+    "names": ["a"],
+    "distractors": [{ "token": "out:undefined", "misconceptionIds": ["assignment-vs-declaration"] }],
+    "misconceptionIds": ["target-vs-source"],
+    "hints": [
+      { "az": "Engine kodu yuxarıdan aşağı icra edir. Birinci sətirdə a-ya nə olur?", "en": "The Engine runs the code top to bottom. What happens to a on line 1?" },
+      { "az": "console.log(a) əvvəl a-nı oxumalıdır, sonra çap edir.", "en": "console.log(a) must read a first, then print it." }
+    ],
+    "explanation": {
+      "az": "Əvvəl `a = 1` (TARGET a), sonra console.log a-nı oxuyur (SOURCE a) və 1 çap edir.",
+      "en": "First `a = 1` (TARGET a), then console.log reads a (SOURCE a) and prints 1."
+    }
+  },
+  {
+    "id": "so-read-before-write", "chapter": 1, "topic": "target-source", "type": "step-order", "difficulty": 2,
+    "code": "var b;\nb = 2;\nvar c = b;\nconsole.log(c);",
+    "names": ["b", "c"],
+    "distractors": [
+      { "token": "target:d", "misconceptionIds": ["assignment-vs-declaration"] },
+      { "token": "out:undefined", "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["target-vs-source"],
+    "hints": [
+      { "az": "`var b;` dəyər vermir, ona görə icrada heç bir axtarış yaratmır.", "en": "`var b;` assigns nothing, so it makes no lookup at execution." },
+      { "az": "`var c = b`: dəyəri yazmaq üçün əvvəl onu oxumaq lazımdır.", "en": "`var c = b`: to write the value you first have to read it." }
+    ],
+    "explanation": {
+      "az": "TARGET b (b = 2), sonra `var c = b` üçün əvvəl SOURCE b, sonra TARGET c. Sonda SOURCE c və çap: 2.",
+      "en": "TARGET b (b = 2), then for `var c = b` first SOURCE b, then TARGET c. Finally SOURCE c and the print: 2."
+    }
+  },
+  {
+    "id": "so-hoisted-read", "chapter": 1, "topic": "hoisting", "type": "step-order", "difficulty": 2,
+    "code": "console.log(a);\nvar a = 2;\nconsole.log(a);",
+    "names": ["a"],
+    "distractors": [{ "token": "err:ReferenceError", "misconceptionIds": ["tdz-vs-undefined"] }],
+    "misconceptionIds": ["tdz-vs-undefined", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "Birinci console.log işləyəndə a artıq qutudadırmı? Hansı dəyərlə?", "en": "When the first console.log runs, is a already in a bucket? With what value?" },
+      { "az": "`var a = 2` icrada yalnız mənimsətmədir (TARGET).", "en": "At execution, `var a = 2` is only an assignment (TARGET)." }
+    ],
+    "explanation": {
+      "az": "SOURCE a → undefined çap olunur. Sonra TARGET a (= 2). Sonra yenə SOURCE a → 2.",
+      "en": "SOURCE a → undefined is printed. Then TARGET a (= 2). Then SOURCE a again → 2."
+    }
+  },
+  {
+    "id": "so-tdz-stops", "chapter": 2, "topic": "tdz", "type": "step-order", "difficulty": 2,
+    "code": "let a = 1;\n{\n  console.log(a);\n  let a = 2;\n}",
+    "names": ["a"],
+    "distractors": [{ "token": "out:1", "misconceptionIds": ["let-not-hoisted"] }],
+    "misconceptionIds": ["let-not-hoisted", "tdz-vs-undefined"],
+    "hints": [
+      { "az": "Blokun içindəki a hansı qutuda tapılır?", "en": "In which bucket is the a inside the block found?" },
+      { "az": "Xəta baş verəndən sonra proqram davam edirmi?", "en": "Does the program go on after an error?" }
+    ],
+    "explanation": {
+      "az": "TARGET a (global). Blokda SOURCE a blokun kilidli a-sını tapır → ReferenceError, proqram dayanır.",
+      "en": "TARGET a (global). In the block, SOURCE a finds the block's locked a → ReferenceError, and the program stops."
+    }
+  },
+  {
+    "id": "so-accidental-global", "chapter": 1, "topic": "accidental-global", "type": "step-order", "difficulty": 2,
+    "code": "function f() {\n  y = 1;\n}\nf();\nconsole.log(y);",
+    "names": ["y"],
+    "distractors": [{ "token": "err:ReferenceError", "misconceptionIds": ["accidental-global"] }],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Adi rejimdə tapılmayan TARGET xəta verirmi?", "en": "In sloppy mode, does a missing TARGET throw?" },
+      { "az": "console.log(y) işləyəndə y global qutudadırmı?", "en": "When console.log(y) runs, is y in the global bucket?" }
+    ],
+    "explanation": {
+      "az": "TARGET y tapılmır və global y yaranır. Sonra SOURCE y onu tapır və 1 çap olunur.",
+      "en": "TARGET y is not found and a global y is created. Then SOURCE y finds it and 1 is printed."
+    }
+  },
+  {
+    "id": "so-closure-update", "chapter": 2, "topic": "closure", "type": "step-order", "difficulty": 3,
+    "code": "function make() {\n  var n = 0;\n  return function () {\n    n = n + 1;\n    return n;\n  };\n}\nvar inc = make();\nconsole.log(inc());",
+    "names": ["n"],
+    "distractors": [{ "token": "out:0", "misconceptionIds": ["closure-captures-variable-not-value"] }],
+    "misconceptionIds": ["target-vs-source", "closure-captures-variable-not-value"],
+    "hints": [
+      { "az": "`n = n + 1`: əvvəl sağ tərəf hesablanır.", "en": "`n = n + 1`: the right-hand side is computed first." },
+      { "az": "inc() işləyəndə n hələ make-in qutusundadır (closure).", "en": "When inc() runs, n is still in make's bucket (closure)." }
+    ],
+    "explanation": {
+      "az": "TARGET n (= 0). inc() içində: SOURCE n, TARGET n (= 1), SOURCE n (return). Çap: 1.",
+      "en": "TARGET n (= 0). Inside inc(): SOURCE n, TARGET n (= 1), SOURCE n (return). Prints 1."
+    }
+  }
+]

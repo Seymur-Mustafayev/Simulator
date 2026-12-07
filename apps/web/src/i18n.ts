@@ -2,6 +2,14 @@ import { format, type Lang, type Msg } from '@scope/engine';
 import { useSettings } from './settings';
 
 const az = {
+  promptOrder: 'Engine bu kodu icra edəndə hadisələr hansı ardıcıllıqla baş verir? Kartları sırayla seç (lazımsız kart da ola bilər).',
+  promptSpot: 'Bu kod xəta verirmi? Verirsə, hansı xəta və hansı sətirdə?',
+  promptConvo: 'Söhbəti tamamla: Scope Manager hər suala nə cavab verir?',
+  hint: '💡 İpucu', reveal: 'Cavabı göstər', revealed: 'Cavab göstərildi', hintsUsed: 'İstifadə olunan ipucu',
+  replay: '▶ Simulyatorda bu addımdan bax', followUp: 'Eyni mövzuda başqa sual', metaphorTitle: 'Metafora',
+  noError: 'Xəta yoxdur', errorLine: 'Sətir', yourOrder: 'Sənin ardıcıllığın', cardsLeft: 'Kartlar', clearAll: 'Təmizlə',
+  tokOut: 'Konsol çap edir', tokErr: 'Xəta', engineAsks: 'Engine', smReplies: 'Scope Manager', blankWord: 'cavab',
+  stMissing: 'çatışmır', stExtra: 'artıqdır', stMoved: 'yeri səhvdir',
   navPractice: 'Məşq',
   practiceTitle: 'Məşq', questionWord: 'Sual', check: 'Yoxla', nextQ: 'Növbəti sual ▶', prevQ: '◀ Əvvəlki',
   correct: '✓ Düzdür!', wrong: '✗ Səhvdir', loadingQ: 'Mühərrik kodu işlədir…', yourAnswer: 'Sənin cavabın', correctAnswer: 'Düzgün cavab',
@@ -44,6 +52,14 @@ const az = {
 type Key = keyof typeof az;
 
 const en: Record<Key, string> = {
+  promptOrder: 'When the Engine runs this code, in what order do these events happen? Pick the cards in order (some cards never happen).',
+  promptSpot: 'Does this code throw? If so, which error and on which line?',
+  promptConvo: 'Complete the conversation: what does the Scope Manager reply to each question?',
+  hint: '💡 Hint', reveal: 'Show the answer', revealed: 'Answer shown', hintsUsed: 'Hints used',
+  replay: '▶ Watch this step in the simulator', followUp: 'Another question on this topic', metaphorTitle: 'Metaphor',
+  noError: 'No error', errorLine: 'Line', yourOrder: 'Your order', cardsLeft: 'Cards', clearAll: 'Clear',
+  tokOut: 'Console prints', tokErr: 'Error', engineAsks: 'Engine', smReplies: 'Scope Manager', blankWord: 'reply',
+  stMissing: 'missing', stExtra: 'extra', stMoved: 'out of place',
   navPractice: 'Practice',
   practiceTitle: 'Practice', questionWord: 'Question', check: 'Check', nextQ: 'Next question ▶', prevQ: '◀ Previous',
   correct: '✓ Correct!', wrong: '✗ Not quite', loadingQ: 'The engine is running the code…', yourAnswer: 'Your answer', correctAnswer: 'Correct answer',
@@ -85,6 +101,8 @@ const en: Record<Key, string> = {
 };
 
 const UI: Record<Lang, Record<Key, string>> = { az, en };
+/** Non-hook lookup for pure helpers. */
+export const tr = (lang: Lang, k: Key) => UI[lang][k];
 
 export function useT() {
   const lang = useSettings((s) => s.lang);

@@ -23,10 +23,10 @@ export function lookupRows(q: LookupTraceQ, steps: Step[]): Lookup[] {
 /** Buckets alive when the Scope Manager answers this lookup — the learner picks one of them. */
 export const bucketsAt = (steps: Step[], l: Lookup): BucketSnap[] => steps[l.stepIndex + 1]?.buckets ?? [];
 
-const expectedWhere = (l: Lookup) => (l.result === 'found' ? (l.foundIn ?? '') : l.result === 'strictMiss' ? 'miss' : l.result);
+export const expectedWhere = (l: Lookup) => (l.result === 'found' ? (l.foundIn ?? '') : l.result === 'strictMiss' ? 'miss' : l.result);
 const isOutcome = (w: string) => (OUTCOMES as readonly string[]).includes(w);
 
-function diagnose(l: Lookup, got: LookupRow, steps: Step[]): MisconceptionId | null {
+export function diagnose(l: Lookup, got: LookupRow, steps: Step[]): MisconceptionId | null {
   if (got.role !== l.role) return 'target-vs-source';
   const exp = expectedWhere(l);
   if (exp === 'tdz') return isOutcome(got.where) ? 'tdz-vs-undefined' : 'let-not-hoisted';

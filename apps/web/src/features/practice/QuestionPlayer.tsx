@@ -4,9 +4,9 @@ import { CodeView, type Highlight } from '../../components/CodeView';
 import { useT } from '../../i18n';
 import { runSimulation } from '../../lib/engineClient';
 import type { Question } from '../../content/bank';
-import { misconceptions } from '../../content/misconceptions';
 import { questionType } from '../../question-types/registry';
 import type { GradeResult } from '../../question-types/types';
+import { FeedbackCard } from './FeedbackCard';
 
 /** One question: run the engine for ground truth, collect an answer, grade it. Remount per question (key=q.id). */
 export function QuestionPlayer({ q }: { q: Question }) {
@@ -16,6 +16,9 @@ export function QuestionPlayer({ q }: { q: Question }) {
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<unknown>(null);
   const [result, setResult] = useState<GradeResult<unknown> | null>(null);
+  // hint ladder: 0–2 hints shown, then the answer can be revealed
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -27,8 +30,15 @@ export function QuestionPlayer({ q }: { q: Question }) {
   }, [q, type]);
 
   const mistakeStep = result?.firstMistake?.stepIndex != null ? steps?.[result.firstMistake.stepIndex] : undefined;
-  const highlight: Highlight | null = mistakeStep?.hl ? { lo: mistakeStep.hl.a, hi: mistakeStep.hl.c, range: mistakeStep.hl } : null;
+  const highlight: Highlight | null = !revealed && mistakeStep?.hl ? { lo: mistakeStep.hl.a, hi: mistakeStep.hl.c, range: mistakeStep.hl } : null;
   const View = type.View;
+  const reveal = () => {
+    if (!steps) return;
+    const sol = type.solution(q, steps);
+    setAnswer(sol);
+    setResult(type.grade(q, sol, steps));
+    setRevealed(true);
+  };
 
   return (
     <article className="space-y-4" aria-labelledby={`q-${q.id}`}>
@@ -44,29 +54,26 @@ export function QuestionPlayer({ q }: { q: Question }) {
       {steps && answer !== null && (
         <>
           <View q={q} steps={steps} answer={answer} setAnswer={setAnswer} result={result} />
-          <div className="flex gap-2">
+          {hintsUsed > 0 && (
+            <ol className="m-0 space-y-1 pl-6 text-sm" aria-label={t('hint')}>
+              {q.hints.slice(0, hintsUsed).map((h, i) => <li key={i}>💡 {h[lang]}</li>)}
+            </ol>
+          )}
+          <div className="flex flex-wrap gap-2">
             {!result && (
               <button type="button" className="btn primary" disabled={!type.complete(answer)}
                 onClick={() => setResult(type.grade(q, answer, steps))}>{t('check')}</button>
             )}
-            {result && !result.correct && (
+            {result && !result.correct && !revealed && (
               <button type="button" className="btn" onClick={() => { setResult(null); setAnswer(type.initial(q, steps)); }}>{t('tryAgain')}</button>
             )}
+            {!revealed && !result?.correct && (hintsUsed < 2
+              ? <button type="button" className="btn" onClick={() => setHintsUsed((n) => n + 1)}>{t('hint')} ({hintsUsed + 1}/2)</button>
+              : <button type="button" className="btn" onClick={reveal}>{t('reveal')}</button>)}
           </div>
         </>
       )}
-      {result && (
-        <section aria-live="polite" className="space-y-2 rounded-md border border-line bg-panel p-3">
-          <p className="text-lg font-bold">{result.correct ? t('correct') : t('wrong')}</p>
-          {result.misconceptionIds.map((id) => (
-            <div key={id}>
-              <p className="font-semibold">{t('mcTitle')}: {misconceptions[id].title[lang]}</p>
-              <p>{misconceptions[id].explanation[lang]}</p>
-            </div>
-          ))}
-          <p><span className="font-semibold">{t('whyTitle')}</span> {q.explanation[lang]}</p>
-        </section>
-      )}
+      {result && steps && <FeedbackCard q={q} steps={steps} result={result} revealed={revealed} hintsUsed={hintsUsed} />}
     </article>
   );
 }

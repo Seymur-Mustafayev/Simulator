@@ -68,3 +68,17 @@ an exact step (the Replay button of the feedback card will use this).
   runs it through the engine (no Unsupported/limit/syntax errors), and checks the expected answer
   grades as correct. The zod record over the misconception enum makes the taxonomy exhaustive.
 - **Practice order is the bank order** for now; M6 replaces it with spaced repetition.
+- **Step-order (type 4)** grades a sequence of event tokens (`source:x`, `target:x`, `out:…`, `err:…`)
+  with an LCS diff, so each card is marked ok / missing / extra / out of place. A SOURCE and TARGET
+  swapped next to each other is diagnosed as target-vs-source.
+- **Spot-the-error (type 5)** asks for the error kind and the line only (not the exact fragment).
+  Each question maps the wrong kinds to misconceptions (`kindMisconceptions`).
+- **Complete-the-conversation (type 7)** blanks the Scope Manager's real replies to lookups. The
+  options are the distinct real replies plus authored distractor lines. Picking another blank's
+  real reply is diagnosed like a wrong lookup-trace row.
+- **Hint ladder:** two hints, then "show the answer". This fills in the type's `solution` and grades
+  it, marked as revealed. The hint count is shown on the feedback card; M6 will persist it.
+- **Feedback card:** your answer vs. the correct one (each type's `describe` writes it in the
+  learner's language), the misconceptions with why and a metaphor, the question's explanation,
+  **Replay** (opens `/sandbox?code=…&step=<first mistake step>&mode=sub`), and a follow-up question:
+  the next one in the bank that shares a misconception.

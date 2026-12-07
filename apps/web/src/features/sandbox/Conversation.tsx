@@ -4,7 +4,7 @@ import { useT } from '../../i18n';
 import type { ViewMode } from '../../settings';
 
 /** `x` in engine text renders as inline code, like the legacy markup(). */
-function markup(text: string): ReactNode[] {
+export function markup(text: string): ReactNode[] {
   return text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 }
 
