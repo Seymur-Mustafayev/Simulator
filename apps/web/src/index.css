@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/* Design tokens: the legacy simulator's palette, light + dark. [data-theme] forces a theme. */
+:root {
+  --bg: #E9EDF2; --panel: #FFFFFF; --panel-2: #F4F6F9; --ink: #1A2130; --muted: #5A6476; --line: #D3DAE4;
+  --focus: #2F5BD8; --code-bg: #F7F8FB; --hl: #FFF4C2; --hl-edge: #E2B400;
+  --c-red: #D93C43; --c-blue: #3558D6; --c-green: #25935A; --c-orange: #DC6B1F; --c-purple: #8447C2; --c-brown: #95603F;
+  --compiler: #4B5B84; --compiler-bg: #EEF1F8; --engine: #A8620F; --engine-bg: #FCF3E6; --sm: #3A4556; --sm-bg: #F3F4F6;
+  --console-bg: #1D2432; --console-ink: #E7EBF2; --error: #C4262E; --error-bg: #FDEEEE; --done: #1F7A4B;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
+    --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
+    --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+    --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
+    --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
+  --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
+  --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+  --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
+  --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-focus: var(--focus);
+  --color-hl: var(--hl);
+  --color-hl-edge: var(--hl-edge);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-done: var(--done);
+  --font-sans: 'Fira Sans', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

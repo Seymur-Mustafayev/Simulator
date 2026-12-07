@@ -19,7 +19,11 @@ apps/tutor-proxy   optional Claude tutor proxy (API key server-side)  [M7]
 ```
 npm install
 npm run check        # lint + typecheck + tests
+npm run dev -w @scope/web   # http://localhost:5173
 ```
+
+The sandbox accepts `?code=…&strict=1&step=N&mode=group|sub|step`, so any run can be linked to
+an exact step (the Replay button of the feedback card will use this).
 
 ## Decisions
 
@@ -37,5 +41,13 @@ npm run check        # lint + typecheck + tests
   locations match exactly.
 - **Graders read the trace through `packages/engine/src/trace.ts`** (`consoleOutput`, `outcome`,
   `compilationPlan`, `lookups`) instead of parsing text.
+- **Sandbox reuses the legacy CSS** for the conversation and buckets (`sandbox.css`) and the legacy
+  palette as design tokens (CSS variables exposed to Tailwind v4 via `@theme inline`), so the look
+  matches the original in both themes. Layout and new pages use Tailwind utilities.
+- **No web fonts are loaded** (the legacy page used Google Fonts); the font stack falls back to system fonts.
+- **Engine runs in a Web Worker** (`apps/web/src/lib/engineClient.ts`), a fresh worker per run,
+  terminated after 4 s. The engine's own loop/step limits still apply inside it.
+- **Grouping** (`by part` / `small parts`) lives in `packages/engine/src/grouping.ts`; its test runs the
+  legacy UI's own `buildGroups()` from the HTML as the oracle.
 - **Terminology:** "compilation" / "execution" (az: "kompilyasiya" / "icra") replace the legacy
   "1-ci / 2-ci keçid"; "elan", "istinad". These are the only intended text differences from legacy.
