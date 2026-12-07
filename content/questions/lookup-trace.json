@@ -1,0 +1,112 @@
+[
+  {
+    "id": "lt-basic-source-target", "chapter": 1, "topic": "target-source", "type": "lookup-trace", "difficulty": 1,
+    "code": "var a = 1;\nconsole.log(a);",
+    "misconceptionIds": ["target-vs-source"],
+    "hints": [
+      { "az": "`a = 1`-də a-ya dəyər yazılır, yoxsa oxunur?", "en": "In `a = 1`, is a value written to a or read from it?" },
+      { "az": "console.log(a) a-nın dəyərini oxuyur.", "en": "console.log(a) reads a's value." }
+    ],
+    "explanation": {
+      "az": "Birinci istinad TARGET-dir (dəyər yazılır), ikincisi SOURCE (dəyər oxunur). İkisi də global qutuda tapılır.",
+      "en": "The first reference is a TARGET (a value is written), the second a SOURCE (the value is read). Both are found in the global bucket."
+    }
+  },
+  {
+    "id": "lt-assign-and-read", "chapter": 1, "topic": "target-source", "type": "lookup-trace", "difficulty": 1,
+    "code": "var b;\nb = 2;\nvar c = b;",
+    "misconceptionIds": ["target-vs-source", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "`var b;` dəyər vermir, sadəcə elandır. Ona görə icrada istinad yaratmır.", "en": "`var b;` gives no value; it is only a declaration, so it makes no reference at execution." },
+      { "az": "`var c = b`-də iki istinad var: biri yazır, biri oxuyur.", "en": "`var c = b` has two references: one writes, one reads." }
+    ],
+    "explanation": {
+      "az": "`b = 2`: b TARGET. `var c = b`: əvvəl b SOURCE kimi oxunur, sonra c TARGET kimi yazılır. Hamısı global qutudadır.",
+      "en": "`b = 2`: b is a TARGET. `var c = b`: first b is read as a SOURCE, then c is written as a TARGET. All in the global bucket."
+    }
+  },
+  {
+    "id": "lt-lexical-not-dynamic", "chapter": 2, "topic": "lexical-scope", "type": "lookup-trace", "difficulty": 2,
+    "code": "var x = 'global';\nfunction show() {\n  console.log(x);\n}\nfunction run() {\n  var x = 'local';\n  show();\n}\nrun();",
+    "names": ["x"],
+    "misconceptionIds": ["dynamic-scope-confusion"],
+    "hints": [
+      { "az": "Son istinad show-un içindədir. show-un qutusunun valideyni kimdir?", "en": "The last reference is inside show. Who is the parent of show's bucket?" },
+      { "az": "run-ın qutusu o anda yaşayır, amma show-un zəncirində deyil.", "en": "run's bucket is alive at that moment, but it is not on show's chain." }
+    ],
+    "explanation": {
+      "az": "show-dakı x əvvəl show-un qutusunda, sonra global qutuda axtarılır və orada tapılır. run-ın x-i çağırış zəncirindədir, scope zəncirində yox.",
+      "en": "The x in show is looked up in show's bucket, then in the global bucket, and found there. run's x is on the call stack, not on the scope chain."
+    }
+  },
+  {
+    "id": "lt-shadow", "chapter": 2, "topic": "shadowing", "type": "lookup-trace", "difficulty": 2,
+    "code": "var n = 1;\nfunction f() {\n  var n = 2;\n  console.log(n);\n}\nf();",
+    "names": ["n"],
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "f-in içindəki istinadlar axtarışa hansı qutudan başlayır?", "en": "Which bucket do lookups inside f start from?" },
+      { "az": "Ad tapılan kimi axtarış dayanır.", "en": "The lookup stops as soon as the name is found." }
+    ],
+    "explanation": {
+      "az": "f-in içində hər iki n istinadı f-in qutusunda tapılır; global n-ə qədər qalxmır.",
+      "en": "Inside f, both n references are found in f's bucket; the lookup never climbs to the global n."
+    }
+  },
+  {
+    "id": "lt-tdz", "chapter": 2, "topic": "tdz", "type": "lookup-trace", "difficulty": 3,
+    "code": "let a = 1;\n{\n  console.log(a);\n  let a = 2;\n}",
+    "names": ["a"],
+    "misconceptionIds": ["let-not-hoisted", "tdz-vs-undefined"],
+    "hints": [
+      { "az": "Blokun qutusunda kompilyasiyadan sonra `a` varmı?", "en": "After compilation, does the block's bucket have an `a`?" },
+      { "az": "Kilidli a tapılanda axtarış xarici qutuya keçirmi?", "en": "When a locked a is found, does the lookup move on to the outer bucket?" }
+    ],
+    "explanation": {
+      "az": "Blokun qutusunda kilidli a var. console.log(a) onu tapır, amma TDZ-də olduğu üçün ReferenceError olur; global a-ya keçmir.",
+      "en": "The block's bucket holds a locked a. console.log(a) finds it, but since it is in the TDZ it throws a ReferenceError; it does not fall through to the global a."
+    }
+  },
+  {
+    "id": "lt-accidental-global", "chapter": 1, "topic": "accidental-global", "type": "lookup-trace", "difficulty": 2,
+    "code": "function f() {\n  y = 1;\n}\nf();\nconsole.log(y);",
+    "names": ["y"],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "`y = 1`-də y heç bir qutuda yoxdur. Adi rejimdə nə baş verir?", "en": "In `y = 1`, y is in no bucket. What happens in sloppy mode?" },
+      { "az": "console.log(y) işləyəndə y artıq hansı qutudadır?", "en": "When console.log(y) runs, which bucket is y in by then?" }
+    ],
+    "explanation": {
+      "az": "TARGET y tapılmır, ona görə global qutuda yeni y yaradılır. Sonrakı SOURCE y həmin global qutuda tapılır.",
+      "en": "The TARGET y is not found, so a new y is created in the global bucket. The later SOURCE y is found in that global bucket."
+    }
+  },
+  {
+    "id": "lt-strict-miss", "chapter": 1, "topic": "accidental-global", "type": "lookup-trace", "difficulty": 2,
+    "strict": true,
+    "code": "function f() {\n  y = 1;\n}\nf();\nconsole.log(y);",
+    "names": ["y"],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Bu kod strict mode-dadır.", "en": "This code is in strict mode." },
+      { "az": "Strict mode-da tapılmayan TARGET üçün global yaranırmı?", "en": "In strict mode, does a missing TARGET create a global?" }
+    ],
+    "explanation": {
+      "az": "Strict mode-da TARGET y tapılmayanda global yaradılmır; ReferenceError olur və proqram dayanır.",
+      "en": "In strict mode, when the TARGET y is not found no global is created; a ReferenceError is thrown and the program stops."
+    }
+  },
+  {
+    "id": "lt-function-call", "chapter": 1, "topic": "target-source", "type": "lookup-trace", "difficulty": 2,
+    "code": "function add(n) {\n  var total = n + 1;\n  return total;\n}\nvar r = add(2);",
+    "misconceptionIds": ["target-vs-source", "shadowing-lookup-order"],
+    "hints": [
+      { "az": "`add(2)` çağırışında add SOURCE-dur: onun dəyəri (funksiya) oxunur.", "en": "In `add(2)`, add is a SOURCE: its value (the function) is read." },
+      { "az": "n və total add-ın qutusundadır; r isə global-dadır.", "en": "n and total live in add's bucket; r is global." }
+    ],
+    "explanation": {
+      "az": "add SOURCE (global). İçəridə n SOURCE, total TARGET, sonra total SOURCE — hamısı add-ın qutusunda. Sonda r TARGET (global).",
+      "en": "add is a SOURCE (global). Inside, n is a SOURCE, total a TARGET, then total a SOURCE — all in add's bucket. Finally r is a TARGET (global)."
+    }
+  }
+]

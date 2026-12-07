@@ -3,6 +3,7 @@ import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from 'reac
 import { useT } from './i18n';
 import { useSettings, type Theme } from './settings';
 import { SandboxPage } from './features/sandbox/SandboxPage';
+import { PracticePage } from './features/practice/PracticePage';
 
 function Layout() {
   const { t, lang } = useT();
@@ -19,6 +20,7 @@ function Layout() {
       <nav className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-2" aria-label="Main">
         <Link to="/" className="mr-2 font-bold text-ink no-underline">📒 {t('appName')}</Link>
         <NavLink to="/" end className={nav}>{t('navHome')}</NavLink>
+        <NavLink to="/practice" className={nav}>{t('navPractice')}</NavLink>
         <NavLink to="/sandbox" className={nav}>{t('navSandbox')}</NavLink>
         <NavLink to="/settings" className={nav}>{t('navSettings')}</NavLink>
         <span className="flex-1" />
@@ -72,6 +74,7 @@ function Settings() {
 const router = createBrowserRouter([
   { element: <Layout />, children: [
     { path: '/', element: <Home /> },
+    { path: '/practice', element: <PracticePage /> },
     { path: '/sandbox', element: <SandboxPage /> },
     { path: '/settings', element: <Settings /> },
   ] },

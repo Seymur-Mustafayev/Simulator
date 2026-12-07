@@ -2,6 +2,15 @@ import { format, type Lang, type Msg } from '@scope/engine';
 import { useSettings } from './settings';
 
 const az = {
+  navPractice: 'Məşq',
+  practiceTitle: 'Məşq', questionWord: 'Sual', check: 'Yoxla', nextQ: 'Növbəti sual ▶', prevQ: '◀ Əvvəlki',
+  correct: '✓ Düzdür!', wrong: '✗ Səhvdir', loadingQ: 'Mühərrik kodu işlədir…', yourAnswer: 'Sənin cavabın', correctAnswer: 'Düzgün cavab',
+  whyTitle: 'Niyə?', mcTitle: 'Səhv təsəvvür', chooseOne: 'Seç…', role: 'Rol', where: 'Harada tapılır?', ref: 'İstinad',
+  promptPredict: 'Bu kod nə çap edəcək? Xəta olsa, son sətir xətanın növüdür.',
+  promptBuckets: 'Kompilyasiya bitəndə hər qutuda hansı adlar olacaq? Hər qutu üçün adları seç.',
+  promptLookups: 'Hər istinad üçün: SOURCE-dur, yoxsa TARGET? Scope Manager onu harada tapır?',
+  outTdz: '🔒 TDZ → ReferenceError', outMiss: 'tapılmadı → ReferenceError', outGlobal: 'tapılmadı → yeni global yaranır',
+  difficulty: 'Çətinlik', chapter: 'Fəsil', tryAgain: 'Yenidən cəhd et',
   appName: 'Scope söhbəti',
   navHome: 'Ana səhifə', navSandbox: 'Simulyator', navSettings: 'Ayarlar',
   homeIntro: 'You Don’t Know JS: Scope & Closures (fəsil 1–2) üçün məşq saytı. Hələlik simulyator hazırdır.',
@@ -35,6 +44,15 @@ const az = {
 type Key = keyof typeof az;
 
 const en: Record<Key, string> = {
+  navPractice: 'Practice',
+  practiceTitle: 'Practice', questionWord: 'Question', check: 'Check', nextQ: 'Next question ▶', prevQ: '◀ Previous',
+  correct: '✓ Correct!', wrong: '✗ Not quite', loadingQ: 'The engine is running the code…', yourAnswer: 'Your answer', correctAnswer: 'Correct answer',
+  whyTitle: 'Why?', mcTitle: 'Misconception', chooseOne: 'Choose…', role: 'Role', where: 'Where is it found?', ref: 'Reference',
+  promptPredict: 'What does this code print? If it throws, the last line is the error kind.',
+  promptBuckets: 'When compilation ends, which names are in each bucket? Pick the names for every bucket.',
+  promptLookups: 'For each reference: is it a SOURCE or a TARGET, and where does the Scope Manager find it?',
+  outTdz: '🔒 TDZ → ReferenceError', outMiss: 'not found → ReferenceError', outGlobal: 'not found → new global created',
+  difficulty: 'Difficulty', chapter: 'Chapter', tryAgain: 'Try again',
   appName: 'Scope conversation',
   navHome: 'Home', navSandbox: 'Simulator', navSettings: 'Settings',
   homeIntro: 'A practice site for You Don’t Know JS: Scope & Closures (chapters 1–2). The simulator is ready so far.',

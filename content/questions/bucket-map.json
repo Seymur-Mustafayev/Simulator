@@ -1,0 +1,95 @@
+[
+  {
+    "id": "bm-global-basics", "chapter": 1, "topic": "declarations", "type": "bucket-map", "difficulty": 1,
+    "code": "var a = 1;\nlet b = 2;\nfunction foo() {\n  var c = 3;\n}",
+    "misconceptionIds": ["let-not-hoisted", "function-hoisting-vs-expression"],
+    "hints": [
+      { "az": "Hər elan (var, let, function) olduğu qutuya bir mərmər qoyur.", "en": "Every declaration (var, let, function) puts one marble into its bucket." },
+      { "az": "foo funksiyası öz qutusunu açır. c hansı qutudadır?", "en": "The function foo opens its own bucket. Which bucket holds c?" }
+    ],
+    "explanation": {
+      "az": "Global qutu: a, b, foo. foo-nun qutusu: c. let də kompilyasiyada qutuya yazılır, sadəcə kilidli olur.",
+      "en": "Global bucket: a, b, foo. foo's bucket: c. let is also registered at compilation, just locked."
+    }
+  },
+  {
+    "id": "bm-var-escapes-block", "chapter": 2, "topic": "block-scope", "type": "bucket-map", "difficulty": 2,
+    "code": "var a = 1;\nfunction foo(b) {\n  let c = 2;\n  if (b) {\n    var d = 3;\n    let e = 4;\n  }\n  x = 5;\n}\nfoo(1);",
+    "extraNames": ["x"],
+    "misconceptionIds": ["var-function-scoped-vs-block", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "`var d` if blokunun içində yazılıb. var bloklara məhəl qoyurmu?", "en": "`var d` is written inside the if block. Does var care about blocks?" },
+      { "az": "`x = 5` elandırmı, yoxsa mənimsətmə?", "en": "Is `x = 5` a declaration or an assignment?" }
+    ],
+    "explanation": {
+      "az": "Global: a, foo. foo: b (parametr), c, d (var blokdan çıxıb funksiyaya düşür). if bloku: e. x elan deyil, ona görə kompilyasiyada heç bir qutuya düşmür.",
+      "en": "Global: a, foo. foo: b (parameter), c, d (var escapes the block into the function). if block: e. x is not a declaration, so compilation puts it nowhere."
+    }
+  },
+  {
+    "id": "bm-nested-functions", "chapter": 2, "topic": "nested-scope", "type": "bucket-map", "difficulty": 2,
+    "code": "function outer() {\n  var a = 1;\n  function inner(b) {\n    var c = a + b;\n  }\n  inner(2);\n}\nouter();",
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "Neçə funksiya var, deməli global-dan başqa neçə qutu?", "en": "How many functions are there, so how many buckets besides global?" },
+      { "az": "`inner` adının özü hansı qutudadır: inner-in, yoxsa outer-in?", "en": "Where does the name `inner` itself live: in inner's bucket or in outer's?" }
+    ],
+    "explanation": {
+      "az": "Global: outer. outer: a, inner (funksiyanın ADI onu əhatə edən qutudadır). inner: b, c. `a`-nın istinadı inner-də elan deyil.",
+      "en": "Global: outer. outer: a, inner (a function's NAME lives in the enclosing bucket). inner: b, c. The reference to `a` in inner is not a declaration."
+    }
+  },
+  {
+    "id": "bm-for-let", "chapter": 2, "topic": "block-scope", "type": "bucket-map", "difficulty": 2,
+    "code": "for (let i = 0; i < 2; i++) {\n  var total = i;\n}",
+    "misconceptionIds": ["var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "`let i` for döngüsünün öz qutusuna düşür.", "en": "`let i` lands in the for loop's own bucket." },
+      { "az": "`var total` döngünün içində yazılıb, amma var-dır.", "en": "`var total` is written inside the loop, but it is a var." }
+    ],
+    "explanation": {
+      "az": "i for döngüsünün qutusundadır. total var olduğu üçün döngüdən çıxıb global qutuya düşür.",
+      "en": "i is in the for loop's bucket. total is a var, so it escapes the loop into the global bucket."
+    }
+  },
+  {
+    "id": "bm-shadow-param-block", "chapter": 2, "topic": "shadowing", "type": "bucket-map", "difficulty": 3,
+    "code": "var x = 1;\nfunction f(x) {\n  let y = x;\n  {\n    let x = 3;\n  }\n}",
+    "misconceptionIds": ["shadowing-lookup-order", "var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "Bu kodda üç ayrı x var. Hər birini tap.", "en": "There are three separate x's in this code. Find each one." },
+      { "az": "Parametr funksiyanın qutusundadır; blokdakı let isə blokun qutusunda.", "en": "A parameter lives in the function's bucket; a let inside a block lives in the block's bucket." }
+    ],
+    "explanation": {
+      "az": "Global: x, f. f: x (parametr), y. Blok: x. Eyni ad üç qutuda ola bilər; hər biri yuxarıdakını kölgələyir.",
+      "en": "Global: x, f. f: x (parameter), y. Block: x. The same name can sit in three buckets; each shadows the one above."
+    }
+  },
+  {
+    "id": "bm-fn-expression", "chapter": 1, "topic": "hoisting", "type": "bucket-map", "difficulty": 1,
+    "code": "var f = function () {\n  var z = 1;\n};\nconst k = 2;",
+    "misconceptionIds": ["function-hoisting-vs-expression", "let-not-hoisted"],
+    "hints": [
+      { "az": "Funksiya ifadəsinin özü elan deyil; elan olunan `var f`-dir.", "en": "The function expression itself is not a declaration; what is declared is `var f`." },
+      { "az": "const da kompilyasiyada qutuya yazılır.", "en": "const is also registered at compilation." }
+    ],
+    "explanation": {
+      "az": "Global: f, k. Anonim funksiyanın qutusu: z. Funksiya dəyəri f-ə yalnız icrada veriləcək.",
+      "en": "Global: f, k. The anonymous function's bucket: z. The function value is given to f only during execution."
+    }
+  },
+  {
+    "id": "bm-if-const-var", "chapter": 2, "topic": "block-scope", "type": "bucket-map", "difficulty": 2,
+    "code": "function a() {\n  if (true) {\n    const c = 1;\n    var d = 2;\n  }\n}\nq = 5;",
+    "extraNames": ["q"],
+    "misconceptionIds": ["var-function-scoped-vs-block", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "const blok scope-ludur, var isə funksiya scope-lu.", "en": "const is block-scoped, var is function-scoped." },
+      { "az": "`q = 5` kompilyasiya zamanı qutuya ad yazırmı?", "en": "Does `q = 5` register a name at compilation?" }
+    ],
+    "explanation": {
+      "az": "Global: a. a funksiyası: d. if bloku: c. q elan olunmayıb; o yalnız icrada (təsadüfi global kimi) yaranacaq.",
+      "en": "Global: a. Function a: d. if block: c. q is never declared; it appears only during execution (as an accidental global)."
+    }
+  }
+]

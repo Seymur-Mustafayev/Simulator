@@ -1,0 +1,112 @@
+{
+  "dynamic-scope-confusion": {
+    "title": { "az": "Dinamik scope qarışıqlığı", "en": "Dynamic scope confusion" },
+    "explanation": {
+      "az": "Funksiya dəyişənləri harada ÇAĞIRILDIĞI yerdə yox, harada YAZILDIĞI yerdə axtarır. Scope kod yazılan anda (kompilyasiya zamanı) müəyyən olunur.",
+      "en": "A function looks up variables where it was WRITTEN, not where it is CALLED. Scope is decided when the code is written (at compilation)."
+    },
+    "metaphor": {
+      "az": "Bina və lift: funksiya öz mərtəbəsindən yuxarı qalxır, çağıranın mərtəbəsinə yox.",
+      "en": "Building and elevator: a function rides up from its own floor, never from the caller's floor."
+    }
+  },
+  "let-not-hoisted": {
+    "title": { "az": "\"let hoist olunmur\" yanlışı", "en": "\"let is not hoisted\"" },
+    "explanation": {
+      "az": "let/const da kompilyasiya zamanı qutuya yazılır (hoist olunur), amma elan sətri icra olunana qədər kilidli qalır (TDZ). Ona görə xarici eyni adlı dəyişən görünmür.",
+      "en": "let/const are also registered in their bucket at compilation (hoisted), but stay locked until the declaration runs (TDZ). So an outer variable with the same name is not visible."
+    },
+    "metaphor": {
+      "az": "Mərmər artıq qutudadır, sadəcə qıfıllı qutudadır.",
+      "en": "The marble is already in the bucket, just in a locked box."
+    }
+  },
+  "var-function-scoped-vs-block": {
+    "title": { "az": "var funksiya scope-ludur, let/const blok scope-lu", "en": "var is function-scoped, let/const block-scoped" },
+    "explanation": {
+      "az": "var blokdan (if, for, { }) çıxıb ən yaxın funksiyanın və ya global qutunun içinə düşür. let və const isə olduqları blokun qutusunda qalır.",
+      "en": "var escapes blocks (if, for, { }) and lands in the nearest function or global bucket. let and const stay in the bucket of their block."
+    },
+    "metaphor": {
+      "az": "var mərməri blok qutusunun dibindən keçib böyük qutuya düşür.",
+      "en": "A var marble falls through the block bucket into the bigger bucket below."
+    }
+  },
+  "assignment-vs-declaration": {
+    "title": { "az": "Mənimsətmə ilə elanı qarışdırmaq", "en": "Assignment vs declaration" },
+    "explanation": {
+      "az": "Elan (var/let/const/function) kompilyasiya zamanı qutuya ad yazır. Mənimsətmə (=) icra zamanı mövcud dəyişəni TARGET kimi axtarır və ona dəyər yazır; yeni ad yaratmır.",
+      "en": "A declaration (var/let/const/function) registers a name at compilation. An assignment (=) runs during execution, looks the variable up as a TARGET and writes to it; it does not create a name."
+    },
+    "metaphor": {
+      "az": "Elan qutuya mərmər qoymaqdır, mənimsətmə mərmərin üstünə yazı yazmaqdır.",
+      "en": "Declaring puts a marble in the bucket; assigning writes on a marble that is already there."
+    }
+  },
+  "target-vs-source": {
+    "title": { "az": "TARGET və SOURCE", "en": "Target vs source" },
+    "explanation": {
+      "az": "Dəyişənə dəyər YAZILIRSA o TARGET-dir (=, ++, parametr). Dəyəri OXUNURSA SOURCE-dur. x++ və x += 1-də x həm SOURCE, həm TARGET-dir.",
+      "en": "If a value is WRITTEN to a variable it is a TARGET (=, ++, a parameter). If its value is READ it is a SOURCE. In x++ and x += 1, x is both."
+    },
+    "metaphor": {
+      "az": "TARGET: mərmərə yazırsan. SOURCE: mərmərə baxırsan.",
+      "en": "TARGET: you write on the marble. SOURCE: you look at the marble."
+    }
+  },
+  "shadowing-lookup-order": {
+    "title": { "az": "Kölgələmə və axtarış sırası", "en": "Shadowing and lookup order" },
+    "explanation": {
+      "az": "Axtarış cari qutudan başlayır və yuxarı qalxır; İLK tapılan ad qalib gəlir. İçəridəki eyni adlı dəyişən xarici olanı kölgələyir.",
+      "en": "Lookup starts in the current bucket and goes outward; the FIRST match wins. An inner variable with the same name shadows the outer one."
+    },
+    "metaphor": {
+      "az": "Liftlə aşağıdan yuxarı qalxırsan və adı ilk gördüyün mərtəbədə düşürsən.",
+      "en": "You ride the elevator up and get off at the first floor where you see the name."
+    }
+  },
+  "closure-captures-variable-not-value": {
+    "title": { "az": "Closure dəyəri yox, dəyişəni saxlayır", "en": "A closure keeps the variable, not a copy of its value" },
+    "explanation": {
+      "az": "Closure yarandığı qutunu yadda saxlayır. Sonradan oxuyanda dəyişənin O ANKI dəyərini görür. var ilə döngüdə hamı eyni dəyişəni paylaşır; let hər təkrarda yeni dəyişən yaradır.",
+      "en": "A closure remembers the bucket it was created in. When it reads later, it sees the variable's value AT THAT MOMENT. With var in a loop all closures share one variable; let makes a new one per iteration."
+    },
+    "metaphor": {
+      "az": "Closure mərmərin şəklini çəkmir, qutunun açarını saxlayır.",
+      "en": "A closure does not photograph the marble; it keeps the key to the bucket."
+    }
+  },
+  "tdz-vs-undefined": {
+    "title": { "az": "TDZ ilə undefined-i qarışdırmaq", "en": "TDZ vs undefined" },
+    "explanation": {
+      "az": "var elandan əvvəl oxunanda undefined verir. let/const elandan əvvəl oxunanda ReferenceError verir (TDZ), undefined yox.",
+      "en": "Reading a var before its declaration gives undefined. Reading a let/const before its declaration throws a ReferenceError (TDZ), not undefined."
+    },
+    "metaphor": {
+      "az": "var: qutuda boş mərmər var. let: mərmər var, amma qıfıllıdır.",
+      "en": "var: an empty marble is in the bucket. let: the marble is there but locked."
+    }
+  },
+  "accidental-global": {
+    "title": { "az": "Təsadüfi global dəyişən", "en": "Accidental global" },
+    "explanation": {
+      "az": "Adi rejimdə elan olunmamış dəyişənə yazanda (TARGET tapılmayanda) global qutuda yeni dəyişən yaranır. Strict mode-da isə ReferenceError olur.",
+      "en": "In sloppy mode, assigning to an undeclared variable (TARGET not found) creates a new global. In strict mode it throws a ReferenceError."
+    },
+    "metaphor": {
+      "az": "Heç kim tanımadığı mərməri qəbul edən bina sahibi onu ən böyük qutuya atır.",
+      "en": "The building manager drops an unknown marble into the biggest bucket."
+    }
+  },
+  "function-hoisting-vs-expression": {
+    "title": { "az": "Funksiya elanı vs funksiya ifadəsi", "en": "Function declaration vs function expression" },
+    "explanation": {
+      "az": "Funksiya ELANI kompilyasiya zamanı dəyəri ilə birlikdə hazırlanır, elandan əvvəl çağırmaq olar. Dəyişənə verilən funksiya İFADƏSİ isə mənimsətmə sətri icra olunana qədər yoxdur (var ilə undefined, çağırsan TypeError).",
+      "en": "A function DECLARATION is prepared with its value at compilation, so you can call it earlier. A function EXPRESSION assigned to a variable does not exist until that line runs (with var it is undefined, calling it is a TypeError)."
+    },
+    "metaphor": {
+      "az": "Elan: mərmər qutuya hazır yazı ilə qoyulur. İfadə: boş mərmər, yazı sonra gələcək.",
+      "en": "Declaration: the marble goes in already labeled. Expression: an empty marble, the label comes later."
+    }
+  }
+}

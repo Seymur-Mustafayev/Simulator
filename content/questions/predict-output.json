@@ -1,0 +1,273 @@
+[
+  {
+    "id": "po-var-hoist", "chapter": 1, "topic": "hoisting", "type": "predict-output", "difficulty": 1,
+    "code": "console.log(a);\nvar a = 2;",
+    "expected": "undefined",
+    "distractors": [
+      { "answer": "ReferenceError", "misconceptionIds": ["tdz-vs-undefined"] },
+      { "answer": "2", "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["tdz-vs-undefined", "assignment-vs-declaration"],
+    "hints": [
+      { "az": "Kompilyasiya zamanı `var a` elanı hansı qutuya yazılır?", "en": "During compilation, which bucket gets the `var a` declaration?" },
+      { "az": "var dəyişəni yaradılan kimi hansı dəyəri alır? `= 2` nə vaxt icra olunur?", "en": "What value does a var get when it is created? When does `= 2` run?" }
+    ],
+    "explanation": {
+      "az": "`var a` kompilyasiyada global qutuya yazılır və undefined ilə başlayır. `a = 2` mənimsətməsi isə icrada, console.log-dan SONRA gəlir.",
+      "en": "`var a` is registered in the global bucket at compilation and starts as undefined. The assignment `a = 2` runs during execution, AFTER console.log."
+    }
+  },
+  {
+    "id": "po-let-tdz", "chapter": 1, "topic": "tdz", "type": "predict-output", "difficulty": 1,
+    "code": "console.log(b);\nlet b = 2;",
+    "expected": "ReferenceError",
+    "distractors": [
+      { "answer": "undefined", "misconceptionIds": ["tdz-vs-undefined"] },
+      { "answer": "2", "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["tdz-vs-undefined"],
+    "hints": [
+      { "az": "`let b` da kompilyasiyada qutuya yazılır. Amma hansı vəziyyətdə?", "en": "`let b` is also registered at compilation. But in what state?" },
+      { "az": "Kilidli (TDZ) dəyişəni oxumaq nə ilə nəticələnir?", "en": "What happens when you read a locked (TDZ) variable?" }
+    ],
+    "explanation": {
+      "az": "`let b` qutudadır, amma elan sətri icra olunana qədər kilidlidir (TDZ). Onu oxumaq undefined yox, ReferenceError verir.",
+      "en": "`let b` is in the bucket, but locked until its declaration line runs (TDZ). Reading it throws a ReferenceError, not undefined."
+    }
+  },
+  {
+    "id": "po-shadow-var", "chapter": 2, "topic": "shadowing", "type": "predict-output", "difficulty": 1,
+    "code": "var x = 1;\nfunction f() {\n  var x = 2;\n  console.log(x);\n}\nf();\nconsole.log(x);",
+    "expected": "2\n1",
+    "distractors": [
+      { "answer": "2\n2", "misconceptionIds": ["assignment-vs-declaration"] },
+      { "answer": "1\n1", "misconceptionIds": ["shadowing-lookup-order"] }
+    ],
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "f-in içindəki `var x` yeni elandır, yoxsa xarici x-ə mənimsətmə?", "en": "Is `var x` inside f a new declaration or an assignment to the outer x?" },
+      { "az": "Axtarış hər dəfə hansı qutudan başlayır?", "en": "Which bucket does each lookup start in?" }
+    ],
+    "explanation": {
+      "az": "f-in içində `var x` f-in qutusunda yeni x yaradır və xarici x-i kölgələyir. f-in içində 2 tapılır, çöldə isə global x (1) toxunulmamış qalır.",
+      "en": "Inside f, `var x` creates a new x in f's bucket that shadows the outer one. Inside f the lookup finds 2; outside, the global x (1) is untouched."
+    }
+  },
+  {
+    "id": "po-lexical-not-dynamic", "chapter": 2, "topic": "lexical-scope", "type": "predict-output", "difficulty": 2,
+    "code": "var x = 'global';\nfunction show() {\n  console.log(x);\n}\nfunction run() {\n  var x = 'local';\n  show();\n}\nrun();",
+    "expected": "global",
+    "distractors": [
+      { "answer": "local", "misconceptionIds": ["dynamic-scope-confusion"] },
+      { "answer": "undefined", "misconceptionIds": ["tdz-vs-undefined"] }
+    ],
+    "misconceptionIds": ["dynamic-scope-confusion"],
+    "hints": [
+      { "az": "show funksiyası kodda harada YAZILIB?", "en": "Where is show WRITTEN in the code?" },
+      { "az": "show-un qutusundan yuxarı qalxanda hansı qutuya çatırsan: run-ın, yoxsa global-ın?", "en": "Going up from show's bucket, which bucket do you reach: run's or the global one?" }
+    ],
+    "explanation": {
+      "az": "show global səviyyədə yazılıb, ona görə x-i öz qutusunda tapmayanda global qutuya qalxır. run-ın içindən çağırılması heç nəyi dəyişmir: scope leksikdir.",
+      "en": "show is written at the global level, so when x is not in its own bucket it goes up to the global bucket. Being called from run changes nothing: scope is lexical."
+    }
+  },
+  {
+    "id": "po-block-var-let", "chapter": 2, "topic": "block-scope", "type": "predict-output", "difficulty": 2,
+    "code": "if (true) {\n  var a = 1;\n  let b = 2;\n}\nconsole.log(a);\nconsole.log(b);",
+    "expected": "1\nReferenceError",
+    "distractors": [
+      { "answer": "1\n2", "misconceptionIds": ["var-function-scoped-vs-block"] },
+      { "answer": "ReferenceError", "misconceptionIds": ["var-function-scoped-vs-block"] }
+    ],
+    "misconceptionIds": ["var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "`var a` hansı qutuya düşür: if blokunun, yoxsa global-ın?", "en": "Which bucket does `var a` land in: the if block's or the global one?" },
+      { "az": "`let b` blokdan kənarda görünürmü?", "en": "Is `let b` visible outside the block?" }
+    ],
+    "explanation": {
+      "az": "var blokdan çıxıb global qutuya düşür, ona görə a = 1 görünür. let b isə if blokunun qutusunda qalır; çöldən axtarış onu tapmır → ReferenceError.",
+      "en": "var escapes the block into the global bucket, so a = 1 is visible. let b stays in the if block's bucket; the lookup from outside cannot find it → ReferenceError."
+    }
+  },
+  {
+    "id": "po-loop-var-closure", "chapter": 2, "topic": "closure", "type": "predict-output", "difficulty": 3,
+    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(function () {\n    console.log(i);\n  }, 0);\n}",
+    "expected": "3\n3\n3",
+    "distractors": [
+      { "answer": "0\n1\n2", "misconceptionIds": ["closure-captures-variable-not-value"] },
+      { "answer": "2\n2\n2", "misconceptionIds": ["closure-captures-variable-not-value"] }
+    ],
+    "misconceptionIds": ["closure-captures-variable-not-value", "var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "Neçə dənə `i` dəyişəni var? var ilə döngü hər təkrarda yeni i yaradırmı?", "en": "How many `i` variables exist? Does a var loop make a new i each time?" },
+      { "az": "Callback-lər nə vaxt işləyir: döngü vaxtı, yoxsa döngü bitəndən sonra?", "en": "When do the callbacks run: during the loop or after it ends?" }
+    ],
+    "explanation": {
+      "az": "var i global qutuda TƏKdir. Üç callback eyni i-ni saxlayır və döngü bitəndən sonra işləyir; o anda i = 3-dür.",
+      "en": "var i is a SINGLE variable in the global bucket. All three callbacks keep that same i and run after the loop ends, when i is 3."
+    }
+  },
+  {
+    "id": "po-loop-let-closure", "chapter": 2, "topic": "closure", "type": "predict-output", "difficulty": 2,
+    "code": "for (let i = 0; i < 3; i++) {\n  setTimeout(function () {\n    console.log(i);\n  }, 0);\n}",
+    "expected": "0\n1\n2",
+    "distractors": [
+      { "answer": "3\n3\n3", "misconceptionIds": ["var-function-scoped-vs-block"] },
+      { "answer": "2\n2\n2", "misconceptionIds": ["closure-captures-variable-not-value"] }
+    ],
+    "misconceptionIds": ["closure-captures-variable-not-value"],
+    "hints": [
+      { "az": "let ilə for döngüsü hər təkrarda nə yaradır?", "en": "What does a let for-loop create on each iteration?" },
+      { "az": "Hər callback hansı i-nin qutusunu saxlayır?", "en": "Which i's bucket does each callback keep?" }
+    ],
+    "explanation": {
+      "az": "let ilə hər təkrar öz i-si olan yeni qutu alır. Hər callback öz qutusunu saxlayır, ona görə 0, 1, 2 çap olunur.",
+      "en": "With let, each iteration gets a new bucket with its own i. Each callback keeps its own bucket, so 0, 1, 2 are printed."
+    }
+  },
+  {
+    "id": "po-fn-decl-hoist", "chapter": 1, "topic": "hoisting", "type": "predict-output", "difficulty": 1,
+    "code": "foo();\nfunction foo() {\n  console.log('hi');\n}",
+    "expected": "hi",
+    "distractors": [
+      { "answer": "ReferenceError", "misconceptionIds": ["function-hoisting-vs-expression"] },
+      { "answer": "TypeError", "misconceptionIds": ["function-hoisting-vs-expression"] }
+    ],
+    "misconceptionIds": ["function-hoisting-vs-expression"],
+    "hints": [
+      { "az": "Funksiya elanı kompilyasiyada qutuya necə yazılır: boş, yoxsa dəyəri ilə?", "en": "How is a function declaration registered at compilation: empty, or with its value?" },
+      { "az": "Birinci sətir icra olunanda foo-nun dəyəri artıq varmı?", "en": "When line 1 runs, does foo already have a value?" }
+    ],
+    "explanation": {
+      "az": "Funksiya elanı kompilyasiya zamanı dəyəri (funksiyanın özü) ilə birlikdə hazırlanır, ona görə elandan əvvəl çağırmaq işləyir.",
+      "en": "A function declaration is prepared together with its value (the function itself) at compilation, so calling it before the declaration works."
+    }
+  },
+  {
+    "id": "po-fn-expr-hoist", "chapter": 1, "topic": "hoisting", "type": "predict-output", "difficulty": 2,
+    "code": "bar();\nvar bar = function () {\n  console.log('hi');\n};",
+    "expected": "TypeError",
+    "distractors": [
+      { "answer": "hi", "misconceptionIds": ["function-hoisting-vs-expression"] },
+      { "answer": "ReferenceError", "misconceptionIds": ["tdz-vs-undefined"] }
+    ],
+    "misconceptionIds": ["function-hoisting-vs-expression"],
+    "hints": [
+      { "az": "Burada elan olunan `var bar`-dır. Funksiya özü nə vaxt bar-a verilir?", "en": "What is declared here is `var bar`. When is the function itself given to bar?" },
+      { "az": "undefined-i funksiya kimi çağırmaq hansı xətanı verir?", "en": "Which error do you get when you call undefined as a function?" }
+    ],
+    "explanation": {
+      "az": "`var bar` kompilyasiyada undefined ilə yaranır. Funksiya ifadəsi bar-a yalnız 2-ci sətir icra olunanda verilir. undefined()-i çağırmaq TypeError-dur.",
+      "en": "`var bar` is created as undefined at compilation. The function expression is assigned only when line 2 runs. Calling undefined() is a TypeError."
+    }
+  },
+  {
+    "id": "po-accidental-global", "chapter": 1, "topic": "accidental-global", "type": "predict-output", "difficulty": 2,
+    "code": "function f() {\n  y = 5;\n}\nf();\nconsole.log(y);",
+    "expected": "5",
+    "distractors": [
+      { "answer": "ReferenceError", "misconceptionIds": ["accidental-global"] },
+      { "answer": "undefined", "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "`y = 5`-də y TARGET-dir. Scope Manager onu heç bir qutuda tapmayanda nə edir?", "en": "In `y = 5`, y is a TARGET. What does the Scope Manager do when no bucket has it?" },
+      { "az": "Bu kod strict mode-da deyil.", "en": "This code is not in strict mode." }
+    ],
+    "explanation": {
+      "az": "Adi rejimdə tapılmayan TARGET üçün global qutuda yeni y yaradılır (təsadüfi global). Sonra console.log onu tapır: 5.",
+      "en": "In sloppy mode a TARGET that is not found gets a new y created in the global bucket (accidental global). console.log then finds it: 5."
+    }
+  },
+  {
+    "id": "po-strict-no-global", "chapter": 1, "topic": "accidental-global", "type": "predict-output", "difficulty": 2,
+    "strict": true,
+    "code": "function f() {\n  y = 5;\n}\nf();\nconsole.log(y);",
+    "expected": "ReferenceError",
+    "distractors": [
+      { "answer": "5", "misconceptionIds": ["accidental-global"] },
+      { "answer": "undefined", "misconceptionIds": ["assignment-vs-declaration"] }
+    ],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "Bu dəfə kod strict mode-dadır.", "en": "This time the code is in strict mode." },
+      { "az": "Strict mode tapılmayan TARGET-ə global yaratmağa icazə verirmi?", "en": "Does strict mode let a missing TARGET create a global?" }
+    ],
+    "explanation": {
+      "az": "Strict mode-da tapılmayan TARGET üçün global yaranmır; `y = 5` dərhal ReferenceError verir.",
+      "en": "In strict mode no global is created for a missing TARGET; `y = 5` throws a ReferenceError right away."
+    }
+  },
+  {
+    "id": "po-counter-closure", "chapter": 2, "topic": "closure", "type": "predict-output", "difficulty": 2,
+    "code": "function makeCounter() {\n  var count = 0;\n  return function () {\n    count++;\n    console.log(count);\n  };\n}\nvar c = makeCounter();\nc();\nc();",
+    "expected": "1\n2",
+    "distractors": [
+      { "answer": "1\n1", "misconceptionIds": ["closure-captures-variable-not-value"] },
+      { "answer": "ReferenceError", "misconceptionIds": ["dynamic-scope-confusion"] }
+    ],
+    "misconceptionIds": ["closure-captures-variable-not-value"],
+    "hints": [
+      { "az": "makeCounter bitəndən sonra onun qutusu silinirmi?", "en": "After makeCounter returns, is its bucket thrown away?" },
+      { "az": "İki c() çağırışı eyni count-u, yoxsa ayrı-ayrı count-ları görür?", "en": "Do the two c() calls see the same count or separate ones?" }
+    ],
+    "explanation": {
+      "az": "Qaytarılan funksiya makeCounter-in qutusunu (closure) saxlayır. Hər çağırış EYNİ count-u artırır: 1, sonra 2.",
+      "en": "The returned function keeps makeCounter's bucket alive (closure). Each call bumps the SAME count: 1, then 2."
+    }
+  },
+  {
+    "id": "po-block-let-shadow", "chapter": 2, "topic": "shadowing", "type": "predict-output", "difficulty": 1,
+    "code": "let a = 'out';\n{\n  let a = 'in';\n  console.log(a);\n}\nconsole.log(a);",
+    "expected": "in\nout",
+    "distractors": [
+      { "answer": "in\nin", "misconceptionIds": ["var-function-scoped-vs-block"] },
+      { "answer": "out\nout", "misconceptionIds": ["shadowing-lookup-order"] }
+    ],
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "Neçə qutu var və hər birində bir `a` varmı?", "en": "How many buckets are there, and does each have an `a`?" },
+      { "az": "Blokun içindəki axtarış ilk hansı qutuya baxır?", "en": "Which bucket does the lookup inside the block check first?" }
+    ],
+    "explanation": {
+      "az": "Blokun öz qutusunda ayrı `a` var və o, xarici a-nı kölgələyir. Blokdan çıxanda yalnız xarici a qalır.",
+      "en": "The block's own bucket has a separate `a` that shadows the outer one. Outside the block only the outer a is left."
+    }
+  },
+  {
+    "id": "po-param-shadow", "chapter": 2, "topic": "shadowing", "type": "predict-output", "difficulty": 2,
+    "code": "var n = 10;\nfunction f(n) {\n  n = n + 1;\n  console.log(n);\n}\nf(1);\nconsole.log(n);",
+    "expected": "2\n10",
+    "distractors": [
+      { "answer": "11\n11", "misconceptionIds": ["shadowing-lookup-order"] },
+      { "answer": "2\n2", "misconceptionIds": ["target-vs-source"] }
+    ],
+    "misconceptionIds": ["shadowing-lookup-order"],
+    "hints": [
+      { "az": "Parametr `n` hansı qutudadır?", "en": "Which bucket is the parameter `n` in?" },
+      { "az": "`n = n + 1`-də TARGET n hansı qutuda tapılır?", "en": "In `n = n + 1`, in which bucket is the TARGET n found?" }
+    ],
+    "explanation": {
+      "az": "Parametr n f-in qutusundadır və global n-i kölgələyir. `n = n + 1` yalnız f-in n-ini dəyişir (2). Global n 10 olaraq qalır.",
+      "en": "The parameter n lives in f's bucket and shadows the global n. `n = n + 1` changes only f's n (2). The global n stays 10."
+    }
+  },
+  {
+    "id": "po-var-hoist-in-fn", "chapter": 2, "topic": "hoisting", "type": "predict-output", "difficulty": 3,
+    "code": "var a = 1;\nfunction f() {\n  console.log(a);\n  var a = 2;\n}\nf();",
+    "expected": "undefined",
+    "distractors": [
+      { "answer": "1", "misconceptionIds": ["shadowing-lookup-order"] },
+      { "answer": "ReferenceError", "misconceptionIds": ["tdz-vs-undefined"] }
+    ],
+    "misconceptionIds": ["shadowing-lookup-order", "tdz-vs-undefined"],
+    "hints": [
+      { "az": "f-in qutusunda kompilyasiyadan sonra `a` varmı?", "en": "After compilation, does f's bucket have an `a`?" },
+      { "az": "Axtarış f-in qutusunda a-nı tapırsa, global-a qalxırmı?", "en": "If the lookup finds a in f's bucket, does it go on to the global one?" }
+    ],
+    "explanation": {
+      "az": "`var a` f-in qutusuna hoist olunur və undefined ilə başlayır. Axtarış onu f-in qutusunda tapıb dayanır, global a = 1-ə çatmır.",
+      "en": "`var a` is hoisted into f's bucket and starts as undefined. The lookup finds it in f's bucket and stops, never reaching the global a = 1."
+    }
+  }
+]

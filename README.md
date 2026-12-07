@@ -9,8 +9,8 @@ answers are graded deterministically against its trace.
 ```
 legacy/            original single-file simulator (untouched, used as test oracle)
 packages/engine    pure-TS interpreter (no DOM), message keys instead of baked-in text
-content/questions  question bank (JSON, validated with zod)          [M3]
-apps/web           Vite + React + TS site                             [M2]
+content/           misconception taxonomy + question bank (JSON, zod)
+apps/web           Vite + React + TS site; question types in src/question-types
 apps/tutor-proxy   optional Claude tutor proxy (API key server-side)  [M7]
 ```
 
@@ -51,3 +51,20 @@ an exact step (the Replay button of the feedback card will use this).
   legacy UI's own `buildGroups()` from the HTML as the oracle.
 - **Terminology:** "compilation" / "execution" (az: "kompilyasiya" / "icra") replace the legacy
   "1-ci / 2-ci keçid"; "elan", "istinad". These are the only intended text differences from legacy.
+- **Question types are plugins** (`apps/web/src/question-types/registry.ts`): each is
+  `{ schema (zod), View, grade, initial, complete }`. Graders are pure: `grade(question, answer, steps)`
+  returns `{ correct, firstMistake, misconceptionIds, expectedTrace, userTrace }`, where `steps` is the
+  engine trace. Answers are derived from the engine, never typed into the content by hand, except
+  `predict-output.expected`, which is kept as an authored check that the engine and the book agree.
+- **Misconception diagnosis** comes from the shape of the mistake, not from free text:
+  predict-output picks multiple choice and each distractor names its misconceptions; bucket-map
+  diagnoses each extra/missing name (var in a block bucket, let left out, assigned-only name, …);
+  lookup-trace diagnoses each wrong row (wrong role, TDZ, accidental global, a bucket on the lexical
+  chain vs. one that is only on the call stack). With no specific signal, the question's own
+  `misconceptionIds` are used.
+- **Bucket choices for lookups use runtime buckets** (`I0`, `I1`… as alive when the Scope Manager
+  answers), so "the caller's bucket" is a real, pickable wrong answer.
+- **The question bank is a test.** `apps/web/src/content/bank.test.ts` parses every question,
+  runs it through the engine (no Unsupported/limit/syntax errors), and checks the expected answer
+  grades as correct. The zod record over the misconception enum makes the taxonomy exhaustive.
+- **Practice order is the bank order** for now; M6 replaces it with spaced repetition.
