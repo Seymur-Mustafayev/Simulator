@@ -30,5 +30,12 @@ npm run check        # lint + typecheck + tests
   so there is no separate event system.
 - **Legacy file as parity oracle.** Tests load the legacy `<script>` blocks in `node:vm` and compare
   every step (speaker, line, phase, ranges, bucket snapshots, rendered text) with the new engine.
+- **Interpreter internals stay loosely typed.** `simulate.ts` walks raw acorn nodes and arbitrary JS
+  values, so it uses `any` there (file-level lint exception); the public API (`Step`, `Msg`,
+  `BucketSnap`, trace helpers) is strictly typed, and message params are type-checked per key.
+- **acorn pinned to 8.12.1**, the version the legacy page loads from the CDN, so parse errors and
+  locations match exactly.
+- **Graders read the trace through `packages/engine/src/trace.ts`** (`consoleOutput`, `outcome`,
+  `compilationPlan`, `lookups`) instead of parsing text.
 - **Terminology:** "compilation" / "execution" (az: "kompilyasiya" / "icra") replace the legacy
   "1-ci / 2-ci keçid"; "elan", "istinad". These are the only intended text differences from legacy.
