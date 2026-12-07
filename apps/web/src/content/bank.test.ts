@@ -12,6 +12,8 @@ import { gradeLookupTrace, lookupRows, MAX_ROWS } from '../question-types/lookup
 import { cardPool, events, gradeStepOrder, MAX_EVENTS } from '../question-types/stepOrder';
 import { expectedError, gradeSpotError } from '../question-types/spotError';
 import { blanks, gradeCompleteConversation, optText } from '../question-types/completeConversation';
+import { expectedOutputs, testProgram } from '../question-types/writeCode';
+import { runCode } from '../lib/codeRunnerCore';
 
 describe('question bank', () => {
   it('has unique ids, ≥30 questions and a full misconception taxonomy', () => {
@@ -20,7 +22,7 @@ describe('question bank', () => {
     expect(Object.keys(misconceptions).sort()).toEqual([...MISCONCEPTION_IDS].sort());
   });
 
-  it.each(questions.map((q) => [q.id, q] as const))('%s matches the engine', (_id, q) => {
+  it.each(questions.map((q) => [q.id, q] as const))('%s matches the engine', async (_id, q) => {
     const steps = simulate(q.code, { strict: q.strict });
     const kind = outcome(steps).error?.kind;
     expect(['Unsupported', 'Limit', 'TooManySteps', 'Internal', 'SyntaxError']).not.toContain(kind);
@@ -63,6 +65,18 @@ describe('question bank', () => {
         const exp = expectedError(steps);
         expect(gradeSpotError(q, exp, steps).correct).toBe(true);
         expect(Object.keys(q.kindMisconceptions)).not.toContain(exp.kind);
+        break;
+      }
+      case 'write-code': {
+        // the engine (ground truth) and real JS must agree on the solution, and the starter must fail
+        const exp = expectedOutputs(q);
+        for (const [i, t] of q.tests.entries()) {
+          const prog = testProgram(q.solution, t.code);
+          expect(outcome(simulate(prog, { strict: q.strict })).error?.kind).not.toBe('Unsupported');
+          expect(await runCode(prog, q.strict)).toBe(exp[i]);
+        }
+        const starter = await Promise.all(q.tests.map((t) => runCode(testProgram(q.code, t.code), q.strict)));
+        expect(starter).not.toEqual(exp);
         break;
       }
       case 'complete-conversation': {

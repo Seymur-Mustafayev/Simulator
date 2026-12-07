@@ -17,6 +17,8 @@ import { blanks, completeConversationSchema, gradeCompleteConversation, optText 
 import { StepOrderView } from './StepOrderView';
 import { SpotErrorView } from './SpotErrorView';
 import { CompleteConversationView } from './CompleteConversationView';
+import { expectedOutputs, gradeWriteCode, isFresh, writeCodeSchema, type CodeAnswer } from './writeCode';
+import { WriteCodeView } from './WriteCodeView';
 
 export interface ViewProps<Q, A, T> {
   q: Q;
@@ -30,7 +32,9 @@ export interface ViewProps<Q, A, T> {
 export interface QuestionType<Q, A, T> {
   id: QuestionTypeId;
   schema: z.ZodType<Q>;
-  promptKey: 'promptPredict' | 'promptBuckets' | 'promptLookups' | 'promptOrder' | 'promptSpot' | 'promptConvo';
+  promptKey: 'promptPredict' | 'promptBuckets' | 'promptLookups' | 'promptOrder' | 'promptSpot' | 'promptConvo' | 'promptCode';
+  /** the view has its own editor, so the player hides the read-only code */
+  editsCode?: boolean;
   initial: (q: Q, steps: Step[]) => A;
   /** the correct answer, used by "show the answer" */
   solution: (q: Q, steps: Step[]) => A;
@@ -101,6 +105,12 @@ const registry = {
       const i = r.firstMistake!.index, g = r.userTrace[i];
       return { expected: optText(q, steps, r.expectedTrace[i]!, lang), got: g ? optText(q, steps, g, lang) : '—' };
     },
+  }),
+  'write-code': def({
+    id: 'write-code', schema: writeCodeSchema, promptKey: 'promptCode', editsCode: true,
+    initial: (q): CodeAnswer => ({ code: q.code, runs: null, ranFor: '' }),
+    solution: (q): CodeAnswer => ({ code: q.solution, runs: expectedOutputs(q), ranFor: q.solution }),
+    complete: isFresh, grade: gradeWriteCode, View: WriteCodeView,
   }),
 } satisfies { [K in QuestionTypeId]: QuestionType<Extract<Question, { type: K }>, never, never> | object };
 

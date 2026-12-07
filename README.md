@@ -82,3 +82,18 @@ an exact step (the Replay button of the feedback card will use this).
   learner's language), the misconceptions with why and a metaphor, the question's explanation,
   **Replay** (opens `/sandbox?code=…&step=<first mistake step>&mode=sub`), and a follow-up question:
   the next one in the bank that shares a misconception.
+- **Write-code (type 6) runs learner code only in `apps/web/src/lib/codeRunner.worker.ts`.** That is
+  the one place `new Function` is allowed (an eslint-disable with the reason). There is a fresh worker
+  per test run and a 2 s timeout that ends with `worker.terminate()`, so infinite loops end as
+  `Timeout`. Before any learner code runs, the worker removes `fetch`, `XMLHttpRequest`,
+  `WebSocket`, `EventSource`, `importScripts`, nested workers, `indexedDB`, `caches`,
+  `BroadcastChannel` and its own `postMessage` and `close`. Workers have no DOM, cookies or
+  localStorage anyway. `console` and `setTimeout` are passed in as captured fakes; the run ends
+  when no timers are left.
+- **Write-code expected outputs come from the engine running the reference `solution`**, plus each
+  test's snippet appended. Any code with the same output passes. The bank test runs every solution
+  in both the engine and real JS (`codeRunnerCore`) and requires identical output. It also checks
+  that the starter code fails, so no task is solved before the learner starts.
+- **Write-code grading stays pure:** the view runs the tests and stores the outputs in the answer
+  (tagged with the code they ran for), and the grader only compares. Editing the code makes the
+  runs stale, so "Check" needs a fresh run.

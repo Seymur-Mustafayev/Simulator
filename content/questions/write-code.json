@@ -1,0 +1,101 @@
+[
+  {
+    "id": "wc-make-counter", "chapter": 2, "topic": "closure", "type": "write-code", "difficulty": 2,
+    "task": {
+      "az": "makeCounter funksiyasını yaz: o, bir funksiya qaytarsın. Hər çağırışda həmin funksiya 1, 2, 3… qaytarsın. Hər makeCounter() öz sayğacını yaratsın.",
+      "en": "Write makeCounter: it returns a function that returns 1, 2, 3… on each call. Every makeCounter() call makes its own counter."
+    },
+    "code": "function makeCounter() {\n  // ...\n}",
+    "solution": "function makeCounter() {\n  var count = 0;\n  return function () {\n    count++;\n    return count;\n  };\n}",
+    "tests": [
+      { "code": "var c = makeCounter();\nc();\nconsole.log(c());", "misconceptionIds": ["closure-captures-variable-not-value"] },
+      { "code": "var a = makeCounter();\nvar b = makeCounter();\na();\na();\nconsole.log(b());", "misconceptionIds": ["closure-captures-variable-not-value"] }
+    ],
+    "misconceptionIds": ["closure-captures-variable-not-value"],
+    "hints": [
+      { "az": "Sayğac dəyişəni harada yaşamalıdır ki, çağırışlar arasında silinməsin?", "en": "Where must the counter variable live so it survives between calls?" },
+      { "az": "makeCounter-in içində bir dəyişən elan et və onu dəyişən funksiyanı qaytar.", "en": "Declare a variable inside makeCounter and return a function that updates it." }
+    ],
+    "explanation": {
+      "az": "Sayğac makeCounter-in qutusunda olmalıdır. Qaytarılan funksiya o qutunu saxlayır (closure), hər makeCounter() çağırışı isə yeni qutu yaradır.",
+      "en": "The counter must live in makeCounter's bucket. The returned function keeps that bucket alive (closure), and every makeCounter() call makes a new bucket."
+    }
+  },
+  {
+    "id": "wc-fix-loop-timers", "chapter": 2, "topic": "closure", "type": "write-code", "difficulty": 2,
+    "task": {
+      "az": "Bu kod 3, 3, 3 çap edir. Elə düzəlt ki, 0, 1, 2 çap etsin.",
+      "en": "This code prints 3, 3, 3. Fix it so it prints 0, 1, 2."
+    },
+    "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(function () {\n    console.log(i);\n  }, 0);\n}",
+    "solution": "for (let i = 0; i < 3; i++) {\n  setTimeout(function () {\n    console.log(i);\n  }, 0);\n}",
+    "tests": [{ "code": "", "misconceptionIds": ["closure-captures-variable-not-value", "var-function-scoped-vs-block"] }],
+    "misconceptionIds": ["closure-captures-variable-not-value", "var-function-scoped-vs-block"],
+    "hints": [
+      { "az": "var ilə neçə i dəyişəni yaranır?", "en": "How many i variables does var create?" },
+      { "az": "Hər təkrar öz i-sini alsın: bunu hansı elan edir?", "en": "Each iteration should get its own i: which declaration does that?" }
+    ],
+    "explanation": {
+      "az": "var i-ni let i ilə əvəz et. let ilə hər təkrar yeni qutu və yeni i alır, hər callback öz i-sini saxlayır.",
+      "en": "Replace var i with let i. With let each iteration gets a new bucket and a new i, so each callback keeps its own i."
+    }
+  },
+  {
+    "id": "wc-fix-hoisting", "chapter": 1, "topic": "hoisting", "type": "write-code", "difficulty": 1,
+    "task": {
+      "az": "Bu kod xəta verir. greet-i elandan əvvəl çağırmaq olsun deyə onu düzəlt (console.log sətri birinci qalsın).",
+      "en": "This code throws. Fix greet so it can be called before it is declared (keep the console.log line first)."
+    },
+    "code": "console.log(greet());\nvar greet = function () {\n  return 'hi';\n};",
+    "solution": "console.log(greet());\nfunction greet() {\n  return 'hi';\n}",
+    "tests": [{ "code": "", "misconceptionIds": ["function-hoisting-vs-expression"] }],
+    "misconceptionIds": ["function-hoisting-vs-expression"],
+    "hints": [
+      { "az": "İndi greet var ilə elan olunub və funksiya ifadəsidir. Birinci sətirdə dəyəri nədir?", "en": "greet is now a var holding a function expression. What is its value on line 1?" },
+      { "az": "Hansı funksiya forması kompilyasiyada dəyəri ilə birlikdə hazırlanır?", "en": "Which form of function is prepared with its value at compilation?" }
+    ],
+    "explanation": {
+      "az": "Funksiya elanına (function greet() {…}) çevir: o, kompilyasiyada dəyəri ilə hazırlanır və 1-ci sətirdə artıq çağırıla bilər.",
+      "en": "Turn it into a function declaration (function greet() {…}): it is prepared with its value at compilation, so line 1 can call it."
+    }
+  },
+  {
+    "id": "wc-fix-typo-global", "chapter": 1, "topic": "accidental-global", "type": "write-code", "difficulty": 1,
+    "strict": true,
+    "task": {
+      "az": "Bu kod strict mode-da xəta verir və total-ı dəyişmir. Düzəlt ki, 10 çap etsin.",
+      "en": "This code throws in strict mode and never updates total. Fix it so it prints 10."
+    },
+    "code": "var total = 0;\nfunction setTotal() {\n  totl = 10;\n}\nsetTotal();\nconsole.log(total);",
+    "solution": "var total = 0;\nfunction setTotal() {\n  total = 10;\n}\nsetTotal();\nconsole.log(total);",
+    "tests": [{ "code": "", "misconceptionIds": ["accidental-global"] }],
+    "misconceptionIds": ["accidental-global"],
+    "hints": [
+      { "az": "3-cü sətirdəki TARGET hansı qutuda tapılır?", "en": "In which bucket is the TARGET on line 3 found?" },
+      { "az": "Adı diqqətlə oxu.", "en": "Read the name carefully." }
+    ],
+    "explanation": {
+      "az": "totl hərf səhvidir: belə dəyişən yoxdur. Strict mode-da bu ReferenceError-dur (adi rejimdə isə təsadüfi global yaranardı). Adı total et.",
+      "en": "totl is a typo: no such variable exists. In strict mode that is a ReferenceError (in sloppy mode it would create an accidental global). Rename it to total."
+    }
+  },
+  {
+    "id": "wc-block-scope", "chapter": 2, "topic": "block-scope", "type": "write-code", "difficulty": 2,
+    "task": {
+      "az": "Bloku elə dəyiş ki, içəridəki x xarici x-i dəyişməsin: kod 'in', sonra 'out' çap etsin.",
+      "en": "Change the block so the inner x does not overwrite the outer one: the code should print 'in', then 'out'."
+    },
+    "code": "var x = 'out';\nif (true) {\n  var x = 'in';\n  console.log(x);\n}\nconsole.log(x);",
+    "solution": "var x = 'out';\nif (true) {\n  let x = 'in';\n  console.log(x);\n}\nconsole.log(x);",
+    "tests": [{ "code": "", "misconceptionIds": ["var-function-scoped-vs-block"] }],
+    "misconceptionIds": ["var-function-scoped-vs-block", "shadowing-lookup-order"],
+    "hints": [
+      { "az": "İçəridəki var x hansı qutuya düşür?", "en": "Which bucket does the inner var x land in?" },
+      { "az": "Blokun öz qutusunda qalan elan hansıdır?", "en": "Which declaration stays in the block's own bucket?" }
+    ],
+    "explanation": {
+      "az": "var blokdan çıxır və eyni global x-ə yazır. let x isə blokun qutusunda yeni x yaradır və xarici x-i yalnız kölgələyir.",
+      "en": "var escapes the block and writes to the same global x. let x creates a new x in the block's bucket that only shadows the outer one."
+    }
+  }
+]

@@ -4,6 +4,10 @@ import { useSettings } from './settings';
 const az = {
   promptOrder: 'Engine bu kodu icra edəndə hadisələr hansı ardıcıllıqla baş verir? Kartları sırayla seç (lazımsız kart da ola bilər).',
   promptSpot: 'Bu kod xəta verirmi? Verirsə, hansı xəta və hansı sətirdə?',
+  promptCode: 'Kodu yaz və ya düzəlt, testləri işlət, sonra yoxla.',
+  runTests: '▶ Testləri işlət', running: 'İşləyir…', runTimeout: '⏱ Vaxt bitdi (sonsuz döngü?)',
+  sandboxNote: 'Kodun ayrıca, şəbəkəsiz worker-də 2 saniyə limitlə işləyir.', openInSim: 'Simulyatorda bax →',
+  expectedOut: 'Gözlənilən', yourOut: 'Sənin kodun', rerunNeeded: 'Kod dəyişib: testləri yenidən işlət.',
   promptConvo: 'Söhbəti tamamla: Scope Manager hər suala nə cavab verir?',
   hint: '💡 İpucu', reveal: 'Cavabı göstər', revealed: 'Cavab göstərildi', hintsUsed: 'İstifadə olunan ipucu',
   replay: '▶ Simulyatorda bu addımdan bax', followUp: 'Eyni mövzuda başqa sual', metaphorTitle: 'Metafora',
@@ -54,6 +58,10 @@ type Key = keyof typeof az;
 const en: Record<Key, string> = {
   promptOrder: 'When the Engine runs this code, in what order do these events happen? Pick the cards in order (some cards never happen).',
   promptSpot: 'Does this code throw? If so, which error and on which line?',
+  promptCode: 'Write or fix the code, run the tests, then check.',
+  runTests: '▶ Run tests', running: 'Running…', runTimeout: '⏱ Timed out (infinite loop?)',
+  sandboxNote: 'Your code runs in a separate, network-less worker with a 2-second limit.', openInSim: 'Watch in the simulator →',
+  expectedOut: 'Expected', yourOut: 'Your code', rerunNeeded: 'The code changed: run the tests again.',
   promptConvo: 'Complete the conversation: what does the Scope Manager reply to each question?',
   hint: '💡 Hint', reveal: 'Show the answer', revealed: 'Answer shown', hintsUsed: 'Hints used',
   replay: '▶ Watch this step in the simulator', followUp: 'Another question on this topic', metaphorTitle: 'Metaphor',

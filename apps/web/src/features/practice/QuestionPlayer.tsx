@@ -46,9 +46,11 @@ export function QuestionPlayer({ q }: { q: Question }) {
         <p className="text-sm text-muted">{t('chapter')} {q.chapter} · {q.topic} · {t('difficulty')} {'●'.repeat(q.difficulty)}{q.strict && ' · "use strict"'}</p>
         <h2 id={`q-${q.id}`} className="text-lg font-bold">{q.prompt?.[lang] ?? t(type.promptKey)}</h2>
       </header>
-      <div className="overflow-hidden rounded-md border border-line">
-        <CodeView value={q.code} readOnly highlight={highlight} label={t('codeLabel')} />
-      </div>
+      {!type.editsCode && (
+        <div className="overflow-hidden rounded-md border border-line">
+          <CodeView value={q.code} readOnly highlight={highlight} label={t('codeLabel')} />
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {!steps && !error && <p className="text-muted">{t('loadingQ')}</p>}
       {steps && answer !== null && (
