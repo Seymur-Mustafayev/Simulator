@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scope söhbəti: Compiler, Engine və Scope Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/acorn@8.12.1/dist/acorn.js"></script>
+<style>
+:root {
+  --bg: #E9EDF2;
+  --panel: #FFFFFF;
+  --panel-2: #F4F6F9;
+  --ink: #1A2130;
+  --muted: #5A6476;
+  --line: #D3DAE4;
+  --focus: #2F5BD8;
+  --code-bg: #F7F8FB;
+  --hl: #FFF4C2;
+  --hl-edge: #E2B400;
+
+  --c-red: #D93C43;
+  --c-blue: #3558D6;
+  --c-green: #25935A;
+  --c-orange: #DC6B1F;
+  --c-purple: #8447C2;
+  --c-brown: #95603F;
+
+  --compiler: #4B5B84;
+  --compiler-bg: #EEF1F8;
+  --engine: #A8620F;
+  --engine-bg: #FCF3E6;
+  --sm: #3A4556;
+  --sm-bg: #F3F4F6;
+  --console-bg: #1D2432;
+  --console-ink: #E7EBF2;
+  --error: #C4262E;
+  --error-bg: #FDEEEE;
+  --done: #1F7A4B;
+
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
+    --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
+    --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+    --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
+    --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
+  --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
+  --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+  --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
+  --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font-family: "Fira Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5;
+}
+code, textarea, .codeview, .val {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100%; }
+
+.top {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px;
+  padding: 16px 20px 12px;
+}
+.top h1 { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+.top p { margin: 2px 0 0; color: var(--muted); max-width: 62ch; }
+.top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.lang button { border: 0; background: transparent; padding: 5px 12px; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.cast { display: flex; flex-wrap: wrap; gap: 8px; }
+.cast span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px;
+  font-size: 0.85rem; background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+}
+.cast b { color: var(--ink); font-weight: 600; }
+
+.grid {
+  flex: 1; min-height: 0;
+  display: grid; gap: 12px; padding: 0 12px 12px;
+  grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.25fr) minmax(260px, 0.95fr);
+}
+.pane {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+}
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+}
+.pane-title { font-weight: 600; font-size: 0.95rem; }
+.pane-foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel-2); flex-wrap: wrap; }
+
+select {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100%;
+}
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.toggle input { accent-color: var(--focus); width: 16px; height: 16px; }
+
+.btn {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; line-height: 1.3;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 600; }
+.btn.primary:hover { opacity: 0.9; }
+
+/* editor */
+.editor { flex: 1; min-height: 0; display: flex; background: var(--code-bg); overflow: hidden; }
+.gutter {
+  padding: 12px 8px 12px 10px; text-align: right; color: var(--muted); user-select: none;
+  font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 21px;
+  border-right: 1px solid var(--line); overflow: hidden; min-width: 40px; white-space: pre;
+}
+textarea {
+  flex: 1; border: 0; resize: none; padding: 12px; margin: 0; background: transparent; color: var(--ink);
+  font-size: 13px; line-height: 21px; tab-size: 2; white-space: pre; overflow: auto; outline: none;
+}
+.codeview {
+  flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 12px 0; list-style: none; background: var(--code-bg);
+  font-size: 13px; line-height: 21px;
+}
+.codeview li { display: flex; white-space: pre; border-left: 3px solid transparent; }
+.codeview .n { width: 44px; flex: none; text-align: right; padding-right: 10px; color: var(--muted); user-select: none; }
+.codeview .t { padding-right: 12px; }
+.codeview li.cur { background: var(--hl); border-left-color: var(--hl-edge); }
+.codeview mark { background: var(--hl-edge); color: #1A2130; border-radius: 3px; padding: 1px 0; box-shadow: 0 0 0 1px var(--hl-edge); }
+.say[data-hl] { cursor: pointer; }
+.say[data-hl]:hover { box-shadow: 0 0 0 1px var(--hl-edge) inset; }
+.codeview li.cur .n { color: var(--ink); font-weight: 600; }
+
+/* conversation */
+.phase-label { font-weight: 600; font-size: 0.95rem; }
+.counter { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.script { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.empty { margin: auto; max-width: 36ch; text-align: center; color: var(--muted); }
+.empty strong { color: var(--ink); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+
+.say {
+  display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 8px 10px; border-radius: 8px;
+  border-left: 3px solid transparent; opacity: 0.72; transition: opacity 0.15s;
+}
+.say.cur, .say.recent { opacity: 1; }
+.say.cur { box-shadow: 0 0 0 1px var(--line) inset; }
+.who { font-weight: 600; font-size: 0.86rem; display: flex; align-items: flex-start; gap: 6px; padding-top: 1px; }
+.who i { font-style: normal; }
+.txt { min-width: 0; overflow-wrap: anywhere; }
+.txt code { background: rgba(127,127,127,0.14); padding: 0 4px; border-radius: 4px; font-size: 0.88em; }
+.sp-Compiler { background: var(--compiler-bg); border-left-color: var(--compiler); }
+.sp-Compiler .who { color: var(--compiler); }
+.sp-Engine { background: var(--engine-bg); border-left-color: var(--engine); }
+.sp-Engine .who { color: var(--engine); }
+.sp-SM { background: var(--sm-bg); border-left-color: var(--sm); }
+.sp-SM .who { color: var(--sm); }
+.sp-Konsol { background: var(--console-bg); color: var(--console-ink); border-left-color: var(--console-bg); }
+.sp-Konsol .who { color: #9FB0CC; }
+.sp-Konsol .txt { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 0.92em; }
+.k-error { background: var(--error-bg); border-left-color: var(--error); }
+.k-error .txt { color: var(--error); font-weight: 500; }
+.k-done .txt { color: var(--done); font-weight: 600; }
+.divider {
+  display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; color: var(--muted); font-size: 0.85rem; font-weight: 600;
+}
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.divider.cur { color: var(--ink); }
+
+.controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel-2); }
+.controls .spacer { flex: 1; }
+.progress { height: 3px; background: var(--line); }
+.progress > div { height: 100%; width: 0; background: var(--ink); transition: width 0.15s; }
+
+/* buckets */
+.buckets { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+.bucket {
+  --c: var(--c-red);
+  border: 2px solid var(--c); border-radius: 6px 6px 18px 18px; padding: 8px 8px 10px; margin-top: 8px;
+  background: color-mix(in srgb, var(--c) 6%, transparent);
+}
+.buckets > .bucket:first-child { margin-top: 0; }
+.bucket.planned { border-style: dashed; background: transparent; }
+.bucket.retained { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.bucket-name { font-weight: 600; font-size: 0.88rem; color: var(--c); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.bucket-name small { color: var(--muted); font-weight: 500; }
+.marbles { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.marble {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 3px 8px 3px 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 0.82rem;
+}
+.marble .dot {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, white 55%, var(--c)), var(--c) 60%);
+}
+.marble b { font-weight: 600; }
+.marble .val { color: var(--muted); font-size: 0.92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 17ch; }
+.marble.locked .val { color: var(--c); }
+.marble.fresh { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 30%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .marble.fresh .dot { animation: drop 0.35s ease-out; }
+  @keyframes drop { from { transform: translateY(-10px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+.bucket-empty { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.kids { margin-top: 4px; }
+.c-red { --c: var(--c-red); } .c-blue { --c: var(--c-blue); } .c-green { --c: var(--c-green); }
+.c-orange { --c: var(--c-orange); } .c-purple { --c: var(--c-purple); } .c-brown { --c: var(--c-brown); }
+.legend { padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 0.82rem; }
+.legend p { margin: 0 0 4px; }
+.legend p:last-child { margin: 0; }
+.legend .sw { display: inline-block; width: 22px; height: 12px; border: 2px solid var(--muted); border-radius: 3px 3px 7px 7px; vertical-align: -1px; margin-right: 4px; }
+.legend .sw.d { border-style: dashed; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: transparent; padding: 3px 10px; cursor: pointer; font-weight: 600; font-size: 0.8rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.grp { flex: none; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.grp > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; font-size: 0.88rem; border-radius: 10px; }
+.grp > summary::-webkit-details-marker { display: none; }
+.grp > summary::before { content: "▸"; color: var(--muted); flex: none; }
+.grp[open] > summary::before { content: "▾"; }
+.gnum { width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
+.gtitle { font-weight: 600; flex: 1; min-width: 0; }
+.gphase { font-size: 0.74rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.gphase.p1 { color: var(--compiler); }
+.gphase.p2 { color: var(--engine); }
+.gcount { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.gbody { display: flex; flex-direction: column; gap: 6px; padding: 2px 8px 8px; }
+.grp .say { opacity: 1; }
+.sub { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 4px 10px; border-left: 3px solid var(--line); margin-left: 4px; }
+.sub.cursub { border-left-color: var(--hl-edge); }
+.subhead { font-size: 0.76rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+.sub.cursub > .subhead { color: var(--ink); }
+.grp.cur { border-color: var(--hl-edge); box-shadow: 0 0 0 1px var(--hl-edge) inset; }
+.grp.cur > summary { background: var(--hl); border-radius: 9px 9px 0 0; }
+@media (max-width: 1080px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .bucket-pane { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  body { height: auto; }
+  .app { height: auto; }
+  .grid { grid-template-columns: 1fr; }
+  .code-pane .editor, .code-pane .codeview { min-height: 260px; max-height: 50vh; }
+  .script { max-height: 60vh; min-height: 280px; }
+  .buckets { max-height: 60vh; }
+  .say { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Scope söhbəti</h1>
+      <p data-i18n="intro">Solda kod yaz. Compiler, Engine və Scope Manager həmin kod haqqında addım-addım danışacaq, sağda isə qutuların necə dolduğunu görəcəksən.</p>
+    </div>
+    <div class="top-right">
+      <div class="cast" data-i18n-aria="cast">
+        <span>🛠️ <b>Compiler</b> <span data-i18n="castCompiler">1-ci keçid</span></span>
+        <span>⚙️ <b>Engine</b> <span data-i18n="castEngine">2-ci keçid</span></span>
+        <span>📒 <b>Scope Manager</b> <span data-i18n="castSM">qutular</span></span>
+      </div>
+      <div class="lang" role="group" aria-label="Dil / Language">
+        <button type="button" data-lang="az" aria-pressed="true">AZ</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="pane code-pane" aria-label="Kod">
+      <div class="pane-head">
+        <select id="examples" aria-label="Nümunə seç"></select>
+        <label class="toggle"><input type="checkbox" id="strict"> Strict mode</label>
+      </div>
+      <div class="editor" id="editorWrap">
+        <div class="gutter" id="gutter" aria-hidden="true">1</div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript kodu"></textarea>
+      </div>
+      <ol class="codeview" id="codeview" hidden></ol>
+      <div class="pane-foot">
+        <button class="btn primary" id="runBtn" data-i18n="run">▶ Simulyasiyanı başlat</button>
+        <button class="btn" id="editBtn" hidden data-i18n="edit">✎ Kodu redaktə et</button>
+      </div>
+    </section>
+
+    <section class="pane talk-pane" aria-label="Söhbət">
+      <div class="pane-head">
+        <span class="phase-label" id="phaseLabel">Söhbət</span>
+        <div class="seg" role="group" data-i18n-aria="modeLabel">
+          <button type="button" data-mode="group" aria-pressed="false" data-i18n="modeGroup">Hissə-hissə</button>
+          <button type="button" data-mode="sub" aria-pressed="true" data-i18n="modeSub">Kiçik hissələr</button>
+          <button type="button" data-mode="step" aria-pressed="false" data-i18n="modeStep">Addım-addım</button>
+        </div>
+        <span class="counter" id="counter"></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="script" id="script" aria-live="polite">
+        <div class="empty"><strong>Söhbət hələ başlamayıb</strong>Nümunə seç və ya öz kodunu yaz, sonra “Simulyasiyanı başlat” düyməsinə bas.</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="firstBtn" title="Başa qayıt" disabled>⏮</button>
+        <button class="btn" id="prevBtn" disabled data-i18n="prev">◀ Geri</button>
+        <button class="btn" id="nextBtn" disabled data-i18n="next">İrəli ▶</button>
+        <button class="btn" id="playBtn" disabled>⏵ Oynat</button>
+        <button class="btn" id="lastBtn" title="Sona keç" disabled>⏭</button>
+        <span class="spacer"></span>
+        <select id="speed" aria-label="Sürət">
+          <option value="1600" data-i18n="slow">Yavaş</option>
+          <option value="900" selected data-i18n="medium">Orta</option>
+          <option value="400" data-i18n="fast">Sürətli</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="pane bucket-pane" aria-label="Qutular">
+      <div class="pane-head"><span class="pane-title" data-i18n="bucketsTitle">Qutular (scope-lar)</span></div>
+      <div class="buckets" id="buckets">
+        <div class="empty">Qutular simulyasiya başlayanda görünəcək.</div>
+      </div>
+      <div class="legend">
+        <p><span class="sw d"></span><span data-i18n="legend1">Qırıq xətt: plan, 1-ci keçid. Hələ heç bir dəyər yoxdur.</span></p>
+        <p><span class="sw"></span><span data-i18n="legend2">Bərk xətt: real qutu, 2-ci keçid. #1, #2 hər yeni çağırışı göstərir.</span></p>
+        <p data-i18n="legend3">🔒 kilidli (TDZ). Parıldayan qutu closure sayəsində silinməyib.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function (root) {
+  'use strict';
+  var acornLib = (typeof acorn !== 'undefined') ? acorn : (typeof require !== 'undefined' ? require('acorn') : null);
+
+  var COLORS = [
+    { key: 'red', name: 'qırmızı', emoji: '🔴' },
+    { key: 'blue', name: 'mavi', emoji: '🔵' },
+    { key: 'green', name: 'yaşıl', emoji: '🟢' },
+    { key: 'orange', name: 'narıncı', emoji: '🟠' },
+    { key: 'purple', name: 'bənövşəyi', emoji: '🟣' },
+    { key: 'brown', name: 'qəhvəyi', emoji: '🟤' }
+  ];
+  var KIND_TEXT = { var: 'var', let: 'let', const: 'const', function: 'funksiya', param: 'parametr', class: 'class' };
+  var LOOP_MAX = 60;
+  var MAX_STEPS = 900;
+
+  function SimError(kind, message, line) { this.kind = kind; this.message = message; this.line = line; }
+  function ReturnSignal(v) { this.value = v; }
+  function BreakSignal() {}
+  function ContinueSignal() {}
+  function StopSignal() {}
+  var CHAIN = { chain: true };
+  function Closure(node, scope, name) { this.node = node; this.scope = scope; this.name = name; }
+
+  function translateSyntax(msg) {
+    var m = msg.match(/Identifier '(.+)' has already been declared/);
+    if (m) return '`' + m[1] + '` bu qutuda artıq elan olunub. let/const eyni qutuda təkrar elana icazə vermir.';
+    if (/Argument name clash/.test(msg)) return 'təkrar parametr adı. Strict mode-da buna icazə yoxdur.';
+    if (/Unexpected token/.test(msg)) return 'bu yerdə belə simvol gözlənilmirdi.';
+    if (/Unterminated string/.test(msg)) return 'string bağlanmayıb, dırnaq işarəsi unudulub.';
+    if (/Unexpected character/.test(msg)) return 'tanınmayan simvol.';
+    if (/Assigning to rvalue/.test(msg)) return 'bu ifadəyə dəyər yazmaq olmaz.';
+    if (/'with' in strict mode/.test(msg)) return 'strict mode-da with qadağandır.';
+    if (/reserved word/.test(msg)) return 'qorunan söz dəyişən adı kimi işlədilə bilməz.';
+    if (/Unexpected end of input/.test(msg)) return 'kod yarımçıq bitib, yəqin mötərizə bağlanmayıb.';
+    return null;
+  }
+
+  function simulate(src, opts) {
+    opts = opts || {};
+    var steps = [];
+    var section = 'intro', secStart = null, secEnd = null, sub = 0, subLine = null;
+    var hl = null, subHl = null;
+    function bump(l) { sub++; subLine = l; subHl = hl; }
+    function rng(n) {
+      if (!n || !n.loc) return null;
+      var st = n.loc.start, e = n.loc.end, b = null;
+      switch (n.type) {
+        case 'ForStatement': case 'ForOfStatement': case 'ForInStatement': case 'WhileStatement':
+        case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': b = n.body; break;
+        case 'IfStatement': b = n.consequent; break;
+        case 'BlockStatement': e = { line: st.line, column: st.column + 1 }; break;
+      }
+      if (b && b.type === 'BlockStatement') e = b.loc.start;
+      return { a: st.line, b: st.column, c: e.line, d: e.column };
+    }
+    var phase = 1;
+    var lastLine = 1;
+    var snapshot = function () { return []; };
+
+    function push(speaker, text, line, kind) {
+      if (line) lastLine = line;
+      steps.push({ speaker: speaker, text: text, line: line || lastLine, kind: kind || null, phase: phase, section: section, secStart: secStart, secEnd: secEnd, sub: sub, subLine: subLine, hl: hl, shl: subHl, buckets: snapshot() });
+      if (steps.length > MAX_STEPS) throw new StopSignal();
+    }
+    function divider(text) {
+      steps.push({ speaker: 'divider', text: text, line: lastLine, phase: phase, section: section, secStart: secStart, secEnd: secEnd, sub: sub, subLine: subLine, hl: hl, shl: subHl, buckets: snapshot() });
+    }
+    function L(n) { return n && n.loc ? n.loc.start.line : lastLine; }
+
+    // ---------------- Parse ----------------
+    var strictGlobal = !!opts.strict;
+    push('Compiler', 'Salam, Scope Manager! Kodu oxumağa başlayıram: əvvəl tokenləşdirirəm, sonra AST qururam. Bu mərhələdə heç bir sətir icra olunmur.', 1);
+    var ast;
+    try {
+      ast = acornLib.parse(src, { ecmaVersion: 2022, sourceType: strictGlobal ? 'module' : 'script', locations: true });
+    } catch (e) {
+      var eline = e.loc ? e.loc.line : 1;
+      var tr = translateSyntax(e.message || '');
+      push('Compiler', 'SyntaxError tapdım (sətir ' + eline + '): ' + String(e.message).replace(/\s*\(\d+:\d+\)$/, '') + '.' + (tr ? ' Yəni ' + tr : ''), eline, 'error');
+      push('Compiler', 'Kod səhvdir, ona görə Engine-ə təhvil vermirəm. Diqqət: xətadan əvvəlki sətirlər də işləməyəcək, çünki 2-ci keçid ümumiyyətlə başlamır.', eline, 'error');
+      return steps;
+    }
+    if (ast.body[0] && ast.body[0].directive === 'use strict') strictGlobal = true;
+
+    // ---------------- Phase 1: Compiler <-> Scope Manager ----------------
+    var lexScopes = [];
+    var nodeLex = new Map();
+    var colorCounter = 0;
+
+    function newLex(kind, label, parent, node) {
+      var color = kind === 'global' ? COLORS[0] : COLORS[1 + (colorCounter++ % (COLORS.length - 1))];
+      var lex = { id: lexScopes.length, kind: kind, label: label, parent: parent, node: node, color: color, decls: [] };
+      lexScopes.push(lex);
+      if (node) nodeLex.set(node, lex);
+      return lex;
+    }
+    function lexLabel(lex) { return lex.color.emoji + ' ' + lex.label; }
+
+    snapshot = function () {
+      return lexScopes.map(function (l) {
+        return {
+          id: 'L' + l.id, label: l.label, color: l.color.key, emoji: l.color.emoji,
+          parent: l.parent ? 'L' + l.parent.id : null, planned: true, retained: false,
+          vars: l.decls.map(function (d) {
+            var locked = d.kind === 'let' || d.kind === 'const' || d.kind === 'class';
+            var display = d.kind === 'var' ? 'undefined' : d.kind === 'function' ? 'ƒ' : d.kind === 'param' ? '…' : '🔒';
+            return { name: d.name, kind: d.kind, display: display, locked: locked };
+          })
+        };
+      });
+    };
+
+    function patternNames(p, out) {
+      out = out || [];
+      if (!p) return out;
+      switch (p.type) {
+        case 'Identifier': out.push(p); break;
+        case 'ArrayPattern': p.elements.forEach(function (e) { patternNames(e, out); }); break;
+        case 'ObjectPattern': p.properties.forEach(function (pr) { patternNames(pr.type === 'RestElement' ? pr.argument : pr.value, out); }); break;
+        case 'AssignmentPattern': patternNames(p.left, out); break;
+        case 'RestElement': patternNames(p.argument, out); break;
+      }
+      return out;
+    }
+    function hasLexicalDecl(stmts) {
+      return stmts.some(function (s) {
+        return (s.type === 'VariableDeclaration' && s.kind !== 'var') || s.type === 'ClassDeclaration' || s.type === 'FunctionDeclaration';
+      });
+    }
+
+    function declare(lex, name, kind, line, fnNode) {
+      bump(line);
+      var where = lexLabel(lex);
+      if (kind === 'param') {
+        push('Compiler', where + ' qutusu üçün `' + name + '` parametrini tapdım (sətir ' + line + ').', line);
+        lex.decls.push({ name: name, kind: kind, line: line });
+        push('SM', 'Yazdım. Parametrin dəyəri funksiya çağırılanda veriləcək.', line);
+        return;
+      }
+      push('Compiler', where + ' qutusunda `' + name + '` üçün ' + KIND_TEXT[kind] + ' elanı tapdım (sətir ' + line + '). Belə ad var?', line);
+      var ex = null;
+      for (var i = 0; i < lex.decls.length; i++) if (lex.decls[i].name === name) ex = lex.decls[i];
+      if (ex) {
+        if (kind === 'var') { push('SM', 'Bəli, `' + name + '` artıq var. var təkrar elana icazə verir, yeni dəyişən yaratmıram: ikisi də EYNİ dəyişəndir.', line); return; }
+        if (kind === 'function') { ex.kind = 'function'; ex.node = fnNode; push('SM', 'Bəli, bu adda artıq var. Funksiya elanı üstün tutulur, dəyərini funksiya edirəm.', line); return; }
+      }
+      lex.decls.push({ name: name, kind: kind, line: line, node: fnNode });
+      if (kind === 'var') push('SM', 'Yox. Yaradıram. var olduğu üçün başlanğıc dəyəri `undefined`-dır.', line);
+      else if (kind === 'function') push('SM', 'Yox. Yaradıram və dəyərini dərhal funksiyanın özü edirəm. Ona görə bu funksiyanı elandan əvvəl də çağırmaq olar (hoisting).', line);
+      else push('SM', 'Yox. Yaradıram, amma ' + kind + ' olduğu üçün kilidli saxlayıram (TDZ). Dəyəri 2-ci keçiddə, bu sətrə çatanda veriləcək.', line);
+    }
+
+    function openScope(kind, label, parent, node, line) {
+      bump(line);
+      var lex = newLex(kind, label, parent, node);
+      push('Compiler', 'Burada yeni qutu başlayır: ' + label + ' (sətir ' + line + ').', line);
+      push('SM', lex.color.emoji + ' ' + lex.color.name + ' qutunu açdım. Valideyni ' + lexLabel(parent) + ' qutusudur, çünki kod onun içində yazılıb.', line);
+      return lex;
+    }
+
+    function markBody(n, label) { if (n && n.type === 'BlockStatement') n.__label = label; }
+
+    function visitFunction(node, parentLex, label) {
+      var line = L(node);
+      var flex = openScope('function', label, parentLex, node, line);
+      node.params.forEach(function (p) { patternNames(p).forEach(function (id) { var sv = hl; hl = rng(id); declare(flex, id.name, 'param', L(id)); hl = sv; }); });
+      node.params.forEach(function (p) { if (p.type === 'AssignmentPattern') visit(p.right, flex, flex); });
+      if (node.body.type === 'BlockStatement') {
+        node.body.__fnBody = true;
+        node.body.body.forEach(function (s) { visit(s, flex, flex); });
+      } else visit(node.body, flex, flex);
+      var svp = hl; hl = { a: node.loc.end.line, b: node.loc.end.column - 1, c: node.loc.end.line, d: node.loc.end.column };
+      push('Compiler', lexLabel(flex) + ' qutusunun planı hazırdır. Bu qutu hələ real deyil: funksiya hər dəfə çağırılanda yenidən yaradılacaq.', node.loc.end.line); hl = svp;
+    }
+
+    function nameFunction(target, fn) {
+      if (fn && (fn.type === 'ArrowFunctionExpression' || fn.type === 'FunctionExpression') && !fn.__name) fn.__name = target;
+    }
+
+    function visit(node, lex, fnLex) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return visit0(node, lex, fnLex); } finally { hl = sv; }
+    }
+    function visit0(node, lex, fnLex) {
+      if (!node || typeof node.type !== 'string') return;
+      var line = L(node);
+      switch (node.type) {
+        case 'VariableDeclaration':
+          node.declarations.forEach(function (d) {
+            if (d.id.type === 'Identifier') nameFunction(d.id.name, d.init);
+            patternNames(d.id).forEach(function (id) { var sv = hl; hl = rng(id); declare(node.kind === 'var' ? fnLex : lex, id.name, node.kind, L(id)); hl = sv; });
+          });
+          node.declarations.forEach(function (d) { visit(d.init, lex, fnLex); });
+          return;
+        case 'FunctionDeclaration':
+          var svd = hl; hl = rng(node.id); declare(lex, node.id.name, 'function', line, node); hl = svd;
+          visitFunction(node, lex, node.id.name + ' funksiyası');
+          return;
+        case 'FunctionExpression':
+        case 'ArrowFunctionExpression': {
+          var nm = node.id ? node.id.name : node.__name;
+          visitFunction(node, lex, nm ? nm + ' funksiyası' : (node.type === 'ArrowFunctionExpression' ? 'arrow funksiya' : 'anonim funksiya'));
+          return;
+        }
+        case 'BlockStatement':
+          if (hasLexicalDecl(node.body)) {
+            var blex = openScope('block', node.__label || 'blok', lex, node, line);
+            node.body.forEach(function (s) { visit(s, blex, fnLex); });
+          } else node.body.forEach(function (s) { visit(s, lex, fnLex); });
+          return;
+        case 'ForStatement': {
+          markBody(node.body, 'döngü gövdəsi');
+          var target = lex;
+          if (node.init && node.init.type === 'VariableDeclaration' && node.init.kind !== 'var') target = openScope('block', 'for döngüsü', lex, node, line);
+          visit(node.init, target, fnLex); visit(node.test, target, fnLex); visit(node.update, target, fnLex); visit(node.body, target, fnLex);
+          return;
+        }
+        case 'ForOfStatement':
+        case 'ForInStatement': {
+          markBody(node.body, 'döngü gövdəsi');
+          visit(node.right, lex, fnLex);
+          var t2 = lex;
+          if (node.left.type === 'VariableDeclaration' && node.left.kind !== 'var') t2 = openScope('block', node.type === 'ForOfStatement' ? 'for...of döngüsü' : 'for...in döngüsü', lex, node, line);
+          visit(node.left, t2, fnLex); visit(node.body, t2, fnLex);
+          return;
+        }
+        case 'IfStatement':
+          visit(node.test, lex, fnLex);
+          markBody(node.consequent, 'if bloku'); visit(node.consequent, lex, fnLex);
+          if (node.alternate) { markBody(node.alternate, 'else bloku'); visit(node.alternate, lex, fnLex); }
+          return;
+        case 'ClassDeclaration':
+          var svc = hl; hl = rng(node.id); declare(lex, node.id.name, 'class', line); hl = svc;
+          return;
+        case 'Property':
+          if (node.key && node.key.type === 'Identifier') nameFunction(node.key.name, node.value);
+          visit(node.value, lex, fnLex);
+          return;
+        case 'AssignmentExpression':
+          if (node.left.type === 'Identifier') nameFunction(node.left.name, node.right);
+          visit(node.left, lex, fnLex); visit(node.right, lex, fnLex);
+          return;
+        default:
+          Object.keys(node).forEach(function (key) {
+            if (key === 'loc' || key === 'type' || key === 'start' || key === 'end' || key.indexOf('__') === 0) return;
+            var v = node[key];
+            if (Array.isArray(v)) v.forEach(function (c) { if (c && typeof c.type === 'string') visit(c, lex, fnLex); });
+            else if (v && typeof v.type === 'string') visit(v, lex, fnLex);
+          });
+      }
+    }
+
+    var globalLex = newLex('global', 'global', null, ast);
+    push('Compiler', 'Syntax düzgündür, AST hazırdır. İndi qutuları planlaşdırıram: hansı ad hansı qutuya aiddir.', 1);
+    push('SM', lexLabel(globalLex) + ' qutu, yəni global scope, hazırdır. Elan tapdıqca mənə de.', 1);
+    ast.body.forEach(function (s, i) { section = 'c' + i; secStart = L(s); secEnd = s.loc.end.line; visit(s, globalLex, globalLex); });
+    var endLine = ast.loc.end.line;
+    push('Compiler', 'Planı bitirdim: bütün qutular və adlar məlumdur. Heç bir dəyər hesablanmayıb. Kodu Engine-ə təhvil verirəm.', endLine);
+
+    // ---------------- Phase 2: Engine <-> Scope Manager ----------------
+    phase = 2;
+    var insts = [];
+    var instCount = new Map();
+    var idCounter = 0;
+    var cur = null;
+    var curLine = 1;
+    var callDepth = 0;
+    var timers = [];
+
+    function newInst(lex, parent, strict) {
+      var n = (instCount.get(lex.id) || 0) + 1;
+      instCount.set(lex.id, n);
+      var inst = { id: 'I' + (idCounter++), lex: lex, n: n, parent: parent, vars: new Map(), strict: strict, alive: true, retained: false };
+      insts.push(inst);
+      return inst;
+    }
+    function instName(inst) { return inst.lex.label + (inst.lex.kind !== 'global' ? ' #' + inst.n : ''); }
+    function instLabel(inst) { return inst.lex.color.emoji + ' ' + instName(inst); }
+
+    var consoleObj = {};
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      consoleObj[k] = function () {
+        var parts = Array.prototype.slice.call(arguments).map(fmtConsole);
+        push('Konsol', parts.join(' '), curLine, k === 'error' || k === 'warn' ? 'console-warn' : 'console');
+      };
+    });
+    var setTimeoutFn = function (node, fn, ms) {
+      if (!(fn instanceof Closure)) throw new SimError('TypeError', 'setTimeout-a funksiya ötürülməlidir', L(node));
+      var t = { fn: fn, ms: Number(ms) || 0, order: timers.length, args: Array.prototype.slice.call(arguments, 3), line: L(node), node: node, done: false };
+      timers.push(t);
+      push('Engine', 'setTimeout: callback-i ' + t.ms + ' ms-lik taymerə verirəm. O, indi yox, bütün kod bitəndən sonra işləyəcək.', L(node));
+      return timers.length;
+    };
+    setTimeoutFn.__raw = true;
+    var builtins = new Map([
+      ['console', consoleObj], ['Math', Math], ['JSON', JSON], ['Number', Number], ['String', String],
+      ['Boolean', Boolean], ['Array', Array], ['Object', Object], ['parseInt', parseInt], ['parseFloat', parseFloat],
+      ['isNaN', isNaN], ['setTimeout', setTimeoutFn], ['NaN', NaN], ['Infinity', Infinity]
+    ]);
+    var builtinNames = new Map();
+    builtins.forEach(function (v, k) { if (v && (typeof v === 'object' || typeof v === 'function')) builtinNames.set(v, k); });
+
+    function fmt(v, depth) {
+      depth = depth || 0;
+      if (v instanceof Closure) return 'ƒ ' + (v.name || 'anonim') + '()';
+      if (typeof v === 'function') {
+        if (v.__closure) return fmt(v.__closure, depth);
+        return 'ƒ ' + (builtinNames.get(v) || v.name || 'native') + '()';
+      }
+      if (typeof v === 'string') return '"' + (v.length > 22 ? v.slice(0, 22) + '…' : v) + '"';
+      if (v === undefined) return 'undefined';
+      if (v === null) return 'null';
+      if (Array.isArray(v)) {
+        if (depth > 1) return '[…]';
+        return '[' + v.slice(0, 4).map(function (x) { return fmt(x, depth + 1); }).join(', ') + (v.length > 4 ? ', …' : '') + ']';
+      }
+      if (typeof v === 'object') {
+        if (builtinNames.has(v)) return builtinNames.get(v) + ' {…}';
+        if (v instanceof RegExp) return String(v);
+        if (depth > 1) return '{…}';
+        var ks = Object.keys(v);
+        return '{' + ks.slice(0, 3).map(function (k) { return k + ': ' + fmt(v[k], depth + 1); }).join(', ') + (ks.length > 3 ? ', …' : '') + '}';
+      }
+      return String(v);
+    }
+    function fmtConsole(v) { return typeof v === 'string' ? v : fmt(v); }
+
+    snapshot = function () {
+      return insts.filter(function (i) { return i.alive; }).map(function (i) {
+        var vars = [];
+        i.vars.forEach(function (b, name) {
+          vars.push({ name: name, kind: b.kind, display: b.init ? fmt(b.value) : '🔒', locked: !b.init });
+        });
+        return {
+          id: i.id, label: instName(i), color: i.lex.color.key, emoji: i.lex.color.emoji,
+          parent: i.parent && i.parent.alive ? i.parent.id : null, planned: false, retained: i.retained, vars: vars
+        };
+      });
+    };
+
+    function fail(kind, msg, node) { throw new SimError(kind, msg, node ? L(node) : curLine); }
+
+    function findBinding(name) {
+      var path = [];
+      var s = cur;
+      while (s) { path.push(s); if (s.vars.has(name)) return { inst: s, path: path }; s = s.parent; }
+      return { inst: null, path: path };
+    }
+    function chainText(path, found) {
+      if (path.length === 1) return instLabel(found) + ' qutusunda tapdım';
+      return path.slice(0, -1).map(function (p) { return instLabel(p) + ' qutusunda yoxdur'; }).join(' → ') + ' → ' + instLabel(found) + ' qutusunda tapdım';
+    }
+    function missText(path) {
+      return path.map(function (p) { return instLabel(p) + ' qutusunda yoxdur'; }).join(' → ');
+    }
+
+    function readVar(name, node) {
+      var line = L(node);
+      push('Engine', '`' + name + '` lazımdır. SOURCE axtarıram: dəyərini oxuyacam.', line);
+      var r = findBinding(name);
+      if (r.inst) {
+        var b = r.inst.vars.get(name);
+        if (!b.init) {
+          push('SM', chainText(r.path, r.inst) + ', amma kilidlidir (TDZ): elan sətri hələ icra olunmayıb.', line);
+          fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+        }
+        push('SM', chainText(r.path, r.inst) + '. Dəyəri: ' + fmt(b.value), line);
+        return b.value;
+      }
+      if (builtins.has(name)) {
+        push('SM', 'Qutularda yoxdur, amma `' + name + '` JavaScript-in daxili (global) obyektidir. Buyur.', line);
+        return builtins.get(name);
+      }
+      push('SM', missText(r.path) + '. Belə ad tanımıram.', line);
+      fail('ReferenceError', name + ' is not defined', node);
+    }
+
+    function resolveTarget(name, node) {
+      var line = L(node);
+      push('Engine', '`' + name + '`-ə dəyər yazacam. TARGET axtarıram.', line);
+      var r = findBinding(name);
+      if (r.inst) { push('SM', chainText(r.path, r.inst) + '.', line); return r.inst; }
+      if (cur.strict) {
+        push('SM', missText(r.path) + '. Strict mode-dayıq, yeni dəyişən yaratmıram.', line);
+        fail('ReferenceError', name + ' is not defined', node);
+      }
+      var g = insts[0];
+      g.vars.set(name, { kind: 'var', value: undefined, init: true });
+      push('SM', missText(r.path) + '. Adi rejim olduğu üçün 🔴 global qutuda YENİ dəyişən yaradıram. Bu, təsadüfi global dəyişəndir, çox vaxt hərf səhvindən yaranır.', line);
+      return g;
+    }
+
+    function assignTo(inst, name, value, node, isDecl) {
+      var b = inst.vars.get(name);
+      if (!isDecl && b.kind === 'const' && b.init) {
+        push('SM', '`' + name + '` const-dur, ona yenidən dəyər yazmaq olmaz.', L(node));
+        fail('TypeError', 'Assignment to constant variable.', node);
+      }
+      if (!isDecl && !b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+      var wasLocked = !b.init;
+      b.value = value; b.init = true;
+      push('Engine', (wasLocked ? 'Kilid açıldı: ' : '') + '`' + name + '` = ' + fmt(value) + (wasLocked ? '' : ' yazdım.'), L(node));
+    }
+
+    function hoistInto(inst, lex) {
+      var out = [];
+      lex.decls.forEach(function (d) {
+        if (d.kind === 'param') { if (!inst.vars.has(d.name)) inst.vars.set(d.name, { kind: 'param', value: undefined, init: true }); return; }
+        if (d.kind === 'var') {
+          if (!inst.vars.has(d.name)) inst.vars.set(d.name, { kind: 'var', value: undefined, init: true });
+          out.push('`' + d.name + '` = undefined');
+        } else if (d.kind === 'function') {
+          inst.vars.set(d.name, { kind: 'function', value: new Closure(d.node, inst, d.name), init: true });
+          out.push('`' + d.name + '` = ƒ');
+        } else {
+          inst.vars.set(d.name, { kind: d.kind, value: undefined, init: false });
+          out.push('`' + d.name + '` 🔒');
+        }
+      });
+      return out;
+    }
+
+    function chainHas(scope, inst) { while (scope) { if (scope === inst) return true; scope = scope.parent; } return false; }
+    function collectClosures(v, out, depth, seen) {
+      depth = depth || 0; seen = seen || new Set();
+      if (v instanceof Closure) { out.push(v); return; }
+      if (typeof v === 'function' && v.__closure) { out.push(v.__closure); return; }
+      if (v && typeof v === 'object' && depth < 3 && !seen.has(v) && !builtinNames.has(v)) {
+        seen.add(v);
+        Object.keys(v).forEach(function (k) { collectClosures(v[k], out, depth + 1, seen); });
+      }
+    }
+    function isReachable(inst, extra) {
+      var cl = [];
+      collectClosures(extra, cl);
+      insts.forEach(function (s) {
+        if (s.alive && s !== inst && !chainHas(s, inst)) s.vars.forEach(function (b) { collectClosures(b.value, cl); });
+      });
+      timers.forEach(function (t) { if (!t.done) cl.push(t.fn); });
+      return cl.some(function (c) { return chainHas(c.scope, inst); });
+    }
+    function releaseInst(inst, extra, line) {
+      if (isReachable(inst, extra)) {
+        inst.retained = true;
+        push('SM', instLabel(inst) + ' qutusunu SİLMİRƏM: hələ də ona bağlı funksiya var (closure). Qutudakı dəyişənlər yaşamağa davam edir.', line);
+      } else {
+        inst.alive = false;
+        push('SM', instLabel(inst) + ' qutusu artıq lazım deyil, silirəm.', line);
+      }
+    }
+
+    function exprName(n) {
+      if (!n) return 'funksiya';
+      if (n.type === 'Identifier') return n.name;
+      if (n.type === 'MemberExpression') return exprName(n.object) + (n.computed ? '[…]' : '.' + n.property.name);
+      return 'funksiya';
+    }
+    function propKey(n) { return n.computed ? evaluate(n.property) : n.property.name; }
+    function getProp(obj, key, node) {
+      if (obj === null || obj === undefined) fail('TypeError', 'Cannot read properties of ' + obj + " (reading '" + String(key) + "')", node);
+      if (obj instanceof Closure) return key === 'name' ? obj.name : undefined;
+      return obj[key];
+    }
+    function toNative(v) {
+      if (v instanceof Closure) {
+        var f = function () { return callClosure(v, Array.prototype.slice.call(arguments), undefined, v.name || 'callback', null); };
+        f.__closure = v;
+        return f;
+      }
+      return v;
+    }
+
+    function makeClosure(node) {
+      var name = node.id ? node.id.name : (node.__name || '');
+      var c = new Closure(node, cur, name || (node.type === 'ArrowFunctionExpression' ? 'arrow' : 'anonim'));
+      push('Engine', 'Yeni funksiya dəyəri yaradıram' + (name ? ' (`' + name + '`)' : '') + '. O, yarandığı ' + instLabel(cur) + ' qutusunu yadda saxlayır: sonra haradan çağırılsa da, dəyişənləri ORADAN axtaracaq.', L(node));
+      return c;
+    }
+
+    function callClosure(fn, args, thisVal, calleeName, callNode) {
+      if (++callDepth > 40) { callDepth--; fail('RangeError', 'Maximum call stack size exceeded', callNode); }
+      var node = fn.node;
+      var lex = nodeLex.get(node);
+      var line = callNode ? L(callNode) : L(node); bump(line);
+      var prevCur = cur;
+      var bodyStrict = node.body.type === 'BlockStatement' && node.body.body[0] && node.body.body[0].directive === 'use strict';
+      try {
+        var inst = newInst(lex, fn.scope, fn.scope.strict || bodyStrict);
+        if (node.type !== 'ArrowFunctionExpression') inst.thisVal = thisVal;
+        push('Engine', '`' + fn.name + '` funksiyasını çağırıram.', line);
+        var t = 'Onun üçün yeni qutu açıram: ' + instLabel(inst) + '. Valideyni funksiyanın YAZILDIĞI ' + instLabel(fn.scope) + ' qutusudur';
+        if (prevCur !== fn.scope) t += ', çağırıldığı ' + instLabel(prevCur) + ' qutusu yox (lexical scope)';
+        push('SM', t + '.', line);
+        cur = inst;
+        var hoisted = hoistInto(inst, lex);
+        if (hoisted.length) push('SM', 'Plana əsasən qutuya əvvəlcədən yazdım (hoisting): ' + hoisted.join(', ') + '.', line);
+        node.params.forEach(function (p, i) {
+          if (p.type === 'RestElement') bindPattern(p.argument, args.slice(i), 'param');
+          else bindPattern(p, args[i], 'param');
+        });
+        var result;
+        if (node.body.type === 'BlockStatement') {
+          try { execStatements(node.body.body); } catch (e) { if (e instanceof ReturnSignal) result = e.value; else throw e; }
+        } else result = evaluate(node.body);
+        bump(callNode ? L(callNode) : node.loc.end.line);
+        push('Engine', '`' + fn.name + '` bitdi, ' + fmt(result) + ' qaytarır.', callNode ? L(callNode) : node.loc.end.line);
+        cur = prevCur;
+        releaseInst(inst, result, callNode ? L(callNode) : node.loc.end.line);
+        return result;
+      } finally { cur = prevCur; callDepth--; }
+    }
+
+    function binop(op, a, b, node) {
+      switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return a / b;
+        case '%': return a % b;
+        case '**': return Math.pow(a, b);
+        case '==': return a == b;
+        case '!=': return a != b;
+        case '===': return a === b;
+        case '!==': return a !== b;
+        case '<': return a < b;
+        case '>': return a > b;
+        case '<=': return a <= b;
+        case '>=': return a >= b;
+        case '&&': return a && b;
+        case '||': return a || b;
+        case '??': return a !== null && a !== undefined ? a : b;
+        case '&': return a & b;
+        case '|': return a | b;
+        case '^': return a ^ b;
+        case '<<': return a << b;
+        case '>>': return a >> b;
+        case '>>>': return a >>> b;
+        case 'in': if (b === null || typeof b !== 'object') fail('TypeError', "Cannot use 'in' operator", node); return a in b;
+        case 'instanceof': return typeof b === 'function' ? a instanceof b : false;
+      }
+      fail('Unsupported', 'Simulyator bu operatoru dəstəkləmir: ' + op, node);
+    }
+
+    function unary(node) {
+      if (node.operator === 'typeof' && node.argument.type === 'Identifier' && node.argument.name !== 'undefined') {
+        var name = node.argument.name;
+        var r = findBinding(name);
+        if (!r.inst && !builtins.has(name)) {
+          push('Engine', 'typeof `' + name + '`: SOURCE axtarıram.', L(node));
+          push('SM', missText(r.path) + '. Belə ad yoxdur (undeclared). Amma typeof xüsusidir: xəta atmır, "undefined" qaytarır.', L(node));
+          return 'undefined';
+        }
+      }
+      if (node.operator === 'delete') {
+        if (node.argument.type === 'MemberExpression') { var o = evaluate(node.argument.object); return delete o[propKey(node.argument)]; }
+        return true;
+      }
+      var v = evaluate(node.argument);
+      switch (node.operator) {
+        case 'typeof': return (v instanceof Closure || typeof v === 'function') ? 'function' : typeof v;
+        case '!': return !v;
+        case '-': return -v;
+        case '+': return +v;
+        case '~': return ~v;
+        case 'void': return undefined;
+      }
+    }
+
+    function update(node) {
+      var inc = node.operator === '++';
+      if (node.argument.type === 'Identifier') {
+        var name = node.argument.name;
+        var inst = resolveTarget(name, node.argument);
+        var b = inst.vars.get(name);
+        if (!b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+        var old = Number(b.value);
+        push('Engine', '`' + name + '`-in cari dəyərini oxuyuram (' + fmt(b.value) + ') və ' + (inc ? '1 artırıb' : '1 azaldıb') + ' geri yazıram. Burada `' + name + '` həm SOURCE, həm TARGET-dir.', L(node));
+        assignTo(inst, name, inc ? old + 1 : old - 1, node.argument, false);
+        return node.prefix ? (inc ? old + 1 : old - 1) : old;
+      }
+      if (node.argument.type === 'MemberExpression') {
+        var obj = evaluate(node.argument.object);
+        var key = propKey(node.argument);
+        var o2 = Number(getProp(obj, key, node));
+        obj[key] = inc ? o2 + 1 : o2 - 1;
+        push('Engine', exprName(node.argument) + ' = ' + fmt(obj[key]) + ' yazdım (obyektin xassəsi, qutudakı dəyişən deyil).', L(node));
+        return node.prefix ? obj[key] : o2;
+      }
+      fail('Unsupported', 'Simulyator bu ifadəni dəstəkləmir', node);
+    }
+
+    function assignment(node) {
+      var op = node.operator;
+      if (node.left.type === 'Identifier') {
+        var name = node.left.name;
+        var inst = resolveTarget(name, node.left);
+        var value;
+        if (op === '=') value = evaluate(node.right);
+        else {
+          var b = inst.vars.get(name);
+          if (!b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+          push('Engine', '`' + name + '`-in cari dəyərini də oxuyuram: ' + fmt(b.value) + '. Burada `' + name + '` həm SOURCE, həm TARGET-dir.', L(node));
+          value = binop(op.slice(0, -1), b.value, evaluate(node.right), node);
+        }
+        assignTo(inst, name, value, node.left, false);
+        return value;
+      }
+      if (node.left.type === 'MemberExpression') {
+        var obj = evaluate(node.left.object);
+        var key = propKey(node.left);
+        if (obj === null || obj === undefined) fail('TypeError', 'Cannot set properties of ' + obj + " (setting '" + key + "')", node);
+        var v = op === '=' ? evaluate(node.right) : binop(op.slice(0, -1), obj[key], evaluate(node.right), node);
+        obj[key] = v;
+        push('Engine', exprName(node.left) + ' = ' + fmt(v) + ' yazdım. Bu, obyektin xassəsidir, qutudakı dəyişən deyil, ona görə Scope Manager-ə müraciət etmirəm.', L(node));
+        return v;
+      }
+      var val = evaluate(node.right);
+      bindPattern(node.left, val, null);
+      return val;
+    }
+
+    function bindPattern(p, value, kind) {
+      switch (p.type) {
+        case 'Identifier': {
+          if (kind === 'param') {
+            cur.vars.get(p.name).value = value;
+            push('Engine', 'Parametr `' + p.name + '` = ' + fmt(value) + ' yazdım (gizli mənimsətmə, TARGET).', L(p));
+            return;
+          }
+          var inst = resolveTarget(p.name, p);
+          assignTo(inst, p.name, value, p, !!kind);
+          return;
+        }
+        case 'AssignmentPattern':
+          return bindPattern(p.left, value === undefined ? evaluate(p.right) : value, kind);
+        case 'ArrayPattern': {
+          if (value === null || value === undefined) fail('TypeError', fmt(value) + ' is not iterable', p);
+          var arr = Array.from(value);
+          p.elements.forEach(function (e, i) {
+            if (!e) return;
+            if (e.type === 'RestElement') bindPattern(e.argument, arr.slice(i), kind);
+            else bindPattern(e, arr[i], kind);
+          });
+          return;
+        }
+        case 'ObjectPattern': {
+          if (value === null || value === undefined) fail('TypeError', "Cannot destructure '" + fmt(value) + "'", p);
+          var used = [];
+          p.properties.forEach(function (pr) {
+            if (pr.type === 'RestElement') {
+              var rest = Object.assign({}, value);
+              used.forEach(function (k) { delete rest[k]; });
+              bindPattern(pr.argument, rest, kind);
+              return;
+            }
+            var key = pr.computed ? evaluate(pr.key) : (pr.key.type === 'Identifier' ? pr.key.name : pr.key.value);
+            used.push(key);
+            bindPattern(pr.value, value[key], kind);
+          });
+          return;
+        }
+        case 'MemberExpression': {
+          var obj = evaluate(p.object);
+          obj[propKey(p)] = value;
+          return;
+        }
+      }
+      fail('Unsupported', 'Simulyator bu yazılışı dəstəkləmir: ' + p.type, p);
+    }
+
+    function callExpr(node) {
+      var fn, thisVal, calleeName = exprName(node.callee);
+      if (node.callee.type === 'MemberExpression') {
+        thisVal = evaluate(node.callee.object);
+        if (node.callee.optional && (thisVal === null || thisVal === undefined)) throw CHAIN;
+        fn = getProp(thisVal, propKey(node.callee), node.callee);
+      } else fn = evaluate(node.callee);
+      if (node.optional && (fn === null || fn === undefined)) throw CHAIN;
+      var args = [];
+      node.arguments.forEach(function (a) {
+        if (a.type === 'SpreadElement') Array.prototype.push.apply(args, Array.from(evaluate(a.argument)));
+        else args.push(evaluate(a));
+      });
+      curLine = L(node);
+      if (fn instanceof Closure) return callClosure(fn, args, thisVal, calleeName, node);
+      if (typeof fn === 'function') {
+        if (fn.__raw) return fn.apply(thisVal, [node].concat(args));
+        if (fn.__closure) return callClosure(fn.__closure, args, thisVal, calleeName, node);
+        try { return fn.apply(thisVal, args.map(toNative)); }
+        catch (e) {
+          if (e instanceof SimError || e instanceof StopSignal || e instanceof ReturnSignal) throw e;
+          fail(e && e.name ? e.name : 'Error', e && e.message ? e.message : String(e), node);
+        }
+      }
+      fail('TypeError', calleeName + ' is not a function', node);
+    }
+
+    function evaluate(node) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return evaluate0(node); } finally { hl = sv; }
+    }
+    function evaluate0(node) {
+      curLine = L(node);
+      switch (node.type) {
+        case 'Literal': return node.regex ? new RegExp(node.regex.pattern, node.regex.flags) : node.value;
+        case 'TemplateLiteral': {
+          var s = '';
+          node.quasis.forEach(function (q, i) {
+            s += q.value.cooked;
+            if (i < node.expressions.length) { var v = evaluate(node.expressions[i]); s += (v instanceof Closure) ? fmt(v) : String(v); }
+          });
+          return s;
+        }
+        case 'Identifier':
+          if (node.name === 'undefined') return undefined;
+          return readVar(node.name, node);
+        case 'ArrayExpression': {
+          var a = [];
+          node.elements.forEach(function (e) {
+            if (!e) a.push(undefined);
+            else if (e.type === 'SpreadElement') Array.prototype.push.apply(a, Array.from(evaluate(e.argument)));
+            else a.push(evaluate(e));
+          });
+          return a;
+        }
+        case 'ObjectExpression': {
+          var o = {};
+          node.properties.forEach(function (p) {
+            if (p.type === 'SpreadElement') { Object.assign(o, evaluate(p.argument)); return; }
+            var key = p.computed ? evaluate(p.key) : (p.key.type === 'Identifier' ? p.key.name : p.key.value);
+            o[key] = evaluate(p.value);
+          });
+          return o;
+        }
+        case 'FunctionExpression':
+        case 'ArrowFunctionExpression':
+          return makeClosure(node);
+        case 'BinaryExpression': return binop(node.operator, evaluate(node.left), evaluate(node.right), node);
+        case 'LogicalExpression': {
+          var l = evaluate(node.left);
+          if (node.operator === '&&') return l ? evaluate(node.right) : l;
+          if (node.operator === '||') return l ? l : evaluate(node.right);
+          return (l !== null && l !== undefined) ? l : evaluate(node.right);
+        }
+        case 'UnaryExpression': return unary(node);
+        case 'UpdateExpression': return update(node);
+        case 'AssignmentExpression': return assignment(node);
+        case 'ConditionalExpression': return evaluate(node.test) ? evaluate(node.consequent) : evaluate(node.alternate);
+        case 'SequenceExpression': { var sv; node.expressions.forEach(function (e) { sv = evaluate(e); }); return sv; }
+        case 'MemberExpression': {
+          var obj = evaluate(node.object);
+          if (node.optional && (obj === null || obj === undefined)) throw CHAIN;
+          return getProp(obj, propKey(node), node);
+        }
+        case 'ChainExpression':
+          try { return evaluate(node.expression); } catch (e) { if (e === CHAIN) return undefined; throw e; }
+        case 'CallExpression': return callExpr(node);
+        case 'ThisExpression': {
+          var sc = cur;
+          while (sc && !('thisVal' in sc)) sc = sc.parent;
+          return sc ? sc.thisVal : undefined;
+        }
+        case 'NewExpression': {
+          var C = evaluate(node.callee);
+          if (typeof C !== 'function' || C.__raw) fail('Unsupported', 'Simulyator yalnız daxili konstruktorlarla new dəstəkləyir', node);
+          var cargs = node.arguments.map(evaluate);
+          return new (Function.prototype.bind.apply(C, [null].concat(cargs)))();
+        }
+      }
+      fail('Unsupported', 'Simulyator bu sintaksisi hələ dəstəkləmir: ' + node.type, node);
+    }
+
+    function execStatements(stmts) { stmts.forEach(exec); }
+    function execBranch(n) { return n.type === 'BlockStatement' ? execBlock(n) : exec(n); }
+
+    function withScope(inst, node, fn) {
+      var prev = cur;
+      cur = inst;
+      try { fn(); }
+      catch (e) {
+        cur = prev;
+        if (e instanceof ReturnSignal || e instanceof BreakSignal || e instanceof ContinueSignal) releaseInst(inst, e.value, node.loc.end.line);
+        throw e;
+      }
+      cur = prev;
+      releaseInst(inst, undefined, node.loc.end.line);
+    }
+
+    function execBlock(node) {
+      var lex = node.__fnBody ? null : nodeLex.get(node);
+      if (!lex) return execStatements(node.body);
+      var inst = newInst(lex, cur, cur.strict);
+      var h = hoistInto(inst, lex);
+      push('SM', 'Blok başladı: yeni qutu açıram, ' + instLabel(inst) + '.' + (h.length ? ' İçinə əvvəlcədən yazdım: ' + h.join(', ') + '.' : ''), L(node));
+      withScope(inst, node, function () { execStatements(node.body); });
+    }
+
+    function execVarDecl(node) {
+      node.declarations.forEach(function (d) {
+        if (!d.init) {
+          if (node.kind === 'var') {
+            push('Engine', '`' + patternNames(d.id).map(function (i) { return i.name; }).join(', ') + '` üçün dəyər verilməyib. var hoisting ilə artıq undefined-dır, heç nə etmirəm.', L(d));
+            return;
+          }
+          bindPattern(d.id, undefined, node.kind);
+          return;
+        }
+        var v = evaluate(d.init);
+        bindPattern(d.id, v, node.kind);
+      });
+    }
+
+    function execFor(node) {
+      var lex = nodeLex.get(node);
+      var n = 0;
+      if (!lex) {
+        if (node.init) { if (node.init.type === 'VariableDeclaration') exec(node.init); else evaluate(node.init); }
+        while (node.test ? evaluate(node.test) : true) {
+          if (++n > LOOP_MAX) fail('Limit', 'Döngü ' + LOOP_MAX + ' təkrardan çox davam etdi', node);
+          try { execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          if (node.update) evaluate(node.update);
+        }
+        return;
+      }
+      var outer = cur;
+      var inst = newInst(lex, outer, outer.strict);
+      hoistInto(inst, lex);
+      push('SM', 'Döngü başlayır: let dəyişəni üçün yeni qutu açıram, ' + instLabel(inst) + '.', L(node));
+      cur = inst;
+      try {
+        exec(node.init);
+        while (true) {
+          if (node.test && !evaluate(node.test)) break;
+          if (++n > LOOP_MAX) fail('Limit', 'Döngü ' + LOOP_MAX + ' təkrardan çox davam etdi', node);
+          var brk = false;
+          try { execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) brk = true; else if (!(e instanceof ContinueSignal)) throw e; }
+          if (brk) break;
+          var next = newInst(lex, outer, inst.strict);
+          inst.vars.forEach(function (b, k) { next.vars.set(k, { kind: b.kind, value: b.value, init: b.init }); });
+          cur = outer;
+          push('SM', 'Növbəti təkrar üçün yeni qutu: ' + instLabel(next) + '. let hər təkrarda yeni dəyişən yaradır, cari dəyərlər ora köçürülür.', L(node));
+          releaseInst(inst, undefined, L(node));
+          inst = next;
+          cur = inst;
+          if (node.update) evaluate(node.update);
+        }
+      } finally { cur = outer; }
+      releaseInst(inst, undefined, node.loc.end.line);
+    }
+
+    function execForOf(node) {
+      var iterable = evaluate(node.right);
+      var items;
+      if (node.type === 'ForOfStatement') {
+        if (iterable === null || iterable === undefined) fail('TypeError', fmt(iterable) + ' is not iterable', node);
+        items = Array.from(iterable);
+      } else items = Object.keys(iterable || {});
+      var lex = nodeLex.get(node);
+      var decl = node.left.type === 'VariableDeclaration' ? node.left : null;
+      var pattern = decl ? decl.declarations[0].id : node.left;
+      for (var i = 0; i < items.length; i++) {
+        if (i + 1 > LOOP_MAX) fail('Limit', 'Döngü ' + LOOP_MAX + ' təkrardan çox davam etdi', node);
+        var brk = false;
+        var item = items[i];
+        bump(L(node)); hl = rng(node);
+        var run = function () {
+          try { hl = rng(node.left); bindPattern(pattern, item, decl ? decl.kind : null); execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) brk = true; else if (!(e instanceof ContinueSignal)) throw e; }
+        };
+        if (lex) {
+          var inst = newInst(lex, cur, cur.strict);
+          hoistInto(inst, lex);
+          push('SM', 'Təkrar ' + (i + 1) + ': yeni qutu açıram, ' + instLabel(inst) + '.', L(node));
+          withScope(inst, node, run);
+        } else run();
+        if (brk) break;
+      }
+    }
+
+    function exec(node) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return exec0(node); } finally { hl = sv; }
+    }
+    function exec0(node) {
+      curLine = L(node); bump(curLine);
+      switch (node.type) {
+        case 'VariableDeclaration': return execVarDecl(node);
+        case 'FunctionDeclaration':
+          push('Engine', '`' + node.id.name + '` funksiya elanıdır. 1-ci keçiddə artıq hazırlanıb, burada heç nə etmirəm.', L(node));
+          return;
+        case 'ExpressionStatement':
+          if (node.directive) { push('Engine', '"' + node.directive + '" direktividir, keçirəm.', L(node)); return; }
+          evaluate(node.expression);
+          return;
+        case 'ReturnStatement': throw new ReturnSignal(node.argument ? evaluate(node.argument) : undefined);
+        case 'IfStatement': {
+          var t = evaluate(node.test);
+          push('Engine', 'Şərt ' + (t ? 'doğrudur.' : 'yalandır' + (node.alternate ? ', else hissəsinə keçirəm.' : ', bloku keçirəm.')), L(node));
+          if (t) execBranch(node.consequent); else if (node.alternate) execBranch(node.alternate);
+          return;
+        }
+        case 'BlockStatement': return execBlock(node);
+        case 'ForStatement': return execFor(node);
+        case 'ForOfStatement':
+        case 'ForInStatement': return execForOf(node);
+        case 'WhileStatement': {
+          var n = 0;
+          while (evaluate(node.test)) {
+            if (++n > LOOP_MAX) fail('Limit', 'Döngü ' + LOOP_MAX + ' təkrardan çox davam etdi', node);
+            try { execBranch(node.body); }
+            catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          }
+          return;
+        }
+        case 'DoWhileStatement': {
+          var m = 0;
+          do {
+            if (++m > LOOP_MAX) fail('Limit', 'Döngü ' + LOOP_MAX + ' təkrardan çox davam etdi', node);
+            try { execBranch(node.body); }
+            catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          } while (evaluate(node.test));
+          return;
+        }
+        case 'BreakStatement': throw new BreakSignal();
+        case 'ContinueStatement': throw new ContinueSignal();
+        case 'EmptyStatement': return;
+        case 'ThrowStatement': {
+          var tv = evaluate(node.argument);
+          fail('Error', tv && tv.message ? tv.message : fmtConsole(tv), node);
+        }
+      }
+      fail('Unsupported', 'Simulyator bu sintaksisi hələ dəstəkləmir: ' + node.type, node);
+    }
+
+    // ---------------- Run ----------------
+    try {
+      section = 'einit'; secStart = secEnd = null;
+      divider('2-ci keçid: Engine ↔ Scope Manager');
+      var g = newInst(globalLex, null, strictGlobal);
+      var gh = hoistInto(g, globalLex);
+      cur = g;
+      push('SM', 'Engine, xoş gəldin! 🔴 global qutunu plana əsasən hazırladım' + (gh.length ? ': ' + gh.join(', ') + '.' : '. İçi boşdur.'), 1);
+      if (strictGlobal) push('Engine', 'Strict mode aktivdir: elan olunmamış dəyişənə yazmaq xəta verəcək.', 1);
+      ast.body.forEach(function (s, i) { section = 'e' + i; secStart = L(s); secEnd = s.loc.end.line; exec(s); });
+      if (timers.length) {
+        section = 'tdiv'; secStart = secEnd = null;
+        divider('Event loop: əsas kod bitdi, taymerlər işə düşür');
+        timers.slice().sort(function (a, b) { return a.ms - b.ms || a.order - b.order; }).forEach(function (tm) {
+          tm.done = true;
+          section = 't' + tm.order; secStart = tm.fn.node.loc.start.line; secEnd = tm.fn.node.loc.end.line;
+          cur = g;
+          push('Engine', tm.ms + ' ms keçdi, taymer işə düşdü. Callback-i çağırıram.', tm.line);
+          callClosure(tm.fn, tm.args, undefined, tm.fn.name, tm.node);
+        });
+      }
+      push('Engine', 'Kod bitdi, xəta yoxdur.', endLine, 'done');
+    } catch (e) {
+      if (e instanceof StopSignal) {
+        steps.push({ speaker: 'Engine', text: 'Çox addım oldu (' + MAX_STEPS + '+), bəlkə sonsuz döngü var. Simulyasiya burada dayandırıldı.', line: lastLine, kind: 'error', phase: phase, buckets: snapshot() });
+      } else if (e instanceof SimError) {
+        if (e.kind === 'Unsupported' || e.kind === 'Limit') push('Engine', e.message + '. Simulyasiya burada dayandı.', e.line, 'error');
+        else push('Engine', 'Uncaught ' + e.kind + ': ' + String(e.message).replace(/\.$/, '') + '. Proqram burada dayandı.', e.line, 'error');
+      } else if (e instanceof ReturnSignal || e instanceof BreakSignal || e instanceof ContinueSignal) {
+        push('Engine', 'return/break/continue düzgün yerdə deyil.', lastLine, 'error');
+      } else {
+        push('Engine', 'Simulyatorda gözlənilməz xəta: ' + (e && e.message ? e.message : String(e)), lastLine, 'error');
+      }
+    }
+    return steps;
+  }
+
+  var api = { simulate: simulate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ScopeSimAZ = api;
+})(this);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+  var acornLib = (typeof acorn !== 'undefined') ? acorn : (typeof require !== 'undefined' ? require('acorn') : null);
+
+  var COLORS = [
+    { key: 'red', name: 'red', emoji: '🔴' },
+    { key: 'blue', name: 'blue', emoji: '🔵' },
+    { key: 'green', name: 'green', emoji: '🟢' },
+    { key: 'orange', name: 'orange', emoji: '🟠' },
+    { key: 'purple', name: 'purple', emoji: '🟣' },
+    { key: 'brown', name: 'brown', emoji: '🟤' }
+  ];
+  var KIND_TEXT = { var: 'var', let: 'let', const: 'const', function: 'function', param: 'parameter', class: 'class' };
+  var LOOP_MAX = 60;
+  var MAX_STEPS = 900;
+
+  function SimError(kind, message, line) { this.kind = kind; this.message = message; this.line = line; }
+  function ReturnSignal(v) { this.value = v; }
+  function BreakSignal() {}
+  function ContinueSignal() {}
+  function StopSignal() {}
+  var CHAIN = { chain: true };
+  function Closure(node, scope, name) { this.node = node; this.scope = scope; this.name = name; }
+
+  function translateSyntax(msg) {
+    var m = msg.match(/Identifier '(.+)' has already been declared/);
+    if (m) return '`' + m[1] + '` is already declared in this bucket. let/const do not allow redeclaration in the same bucket.';
+    if (/Argument name clash/.test(msg)) return 'a duplicate parameter name. Strict mode does not allow it.';
+    if (/Unexpected token/.test(msg)) return 'this symbol was not expected here.';
+    if (/Unterminated string/.test(msg)) return 'a string was never closed, a quote is missing.';
+    if (/Unexpected character/.test(msg)) return 'an unknown character.';
+    if (/Assigning to rvalue/.test(msg)) return 'you cannot assign a value to this expression.';
+    if (/'with' in strict mode/.test(msg)) return 'with is forbidden in strict mode.';
+    if (/reserved word/.test(msg)) return 'a reserved word cannot be used as a variable name.';
+    if (/Unexpected end of input/.test(msg)) return 'the code ends too early, probably a bracket is not closed.';
+    return null;
+  }
+
+  function simulate(src, opts) {
+    opts = opts || {};
+    var steps = [];
+    var section = 'intro', secStart = null, secEnd = null, sub = 0, subLine = null;
+    var hl = null, subHl = null;
+    function bump(l) { sub++; subLine = l; subHl = hl; }
+    function rng(n) {
+      if (!n || !n.loc) return null;
+      var st = n.loc.start, e = n.loc.end, b = null;
+      switch (n.type) {
+        case 'ForStatement': case 'ForOfStatement': case 'ForInStatement': case 'WhileStatement':
+        case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': b = n.body; break;
+        case 'IfStatement': b = n.consequent; break;
+        case 'BlockStatement': e = { line: st.line, column: st.column + 1 }; break;
+      }
+      if (b && b.type === 'BlockStatement') e = b.loc.start;
+      return { a: st.line, b: st.column, c: e.line, d: e.column };
+    }
+    var phase = 1;
+    var lastLine = 1;
+    var snapshot = function () { return []; };
+
+    function push(speaker, text, line, kind) {
+      if (line) lastLine = line;
+      steps.push({ speaker: speaker, text: text, line: line || lastLine, kind: kind || null, phase: phase, section: section, secStart: secStart, secEnd: secEnd, sub: sub, subLine: subLine, hl: hl, shl: subHl, buckets: snapshot() });
+      if (steps.length > MAX_STEPS) throw new StopSignal();
+    }
+    function divider(text) {
+      steps.push({ speaker: 'divider', text: text, line: lastLine, phase: phase, section: section, secStart: secStart, secEnd: secEnd, sub: sub, subLine: subLine, hl: hl, shl: subHl, buckets: snapshot() });
+    }
+    function L(n) { return n && n.loc ? n.loc.start.line : lastLine; }
+
+    // ---------------- Parse ----------------
+    var strictGlobal = !!opts.strict;
+    push('Compiler', 'Hi, Scope Manager! I am starting to read the code: first I tokenize it, then I build the AST. No line gets executed in this phase.', 1);
+    var ast;
+    try {
+      ast = acornLib.parse(src, { ecmaVersion: 2022, sourceType: strictGlobal ? 'module' : 'script', locations: true });
+    } catch (e) {
+      var eline = e.loc ? e.loc.line : 1;
+      var tr = translateSyntax(e.message || '');
+      push('Compiler', 'I found a SyntaxError (line ' + eline + '): ' + String(e.message).replace(/\s*\(\d+:\d+\)$/, '') + '.' + (tr ? ' In other words: ' + tr : ''), eline, 'error');
+      push('Compiler', 'The code is invalid, so I will not hand it to Engine. Note: even the lines before the error will not run, because the second pass never starts.', eline, 'error');
+      return steps;
+    }
+    if (ast.body[0] && ast.body[0].directive === 'use strict') strictGlobal = true;
+
+    // ---------------- Phase 1: Compiler <-> Scope Manager ----------------
+    var lexScopes = [];
+    var nodeLex = new Map();
+    var colorCounter = 0;
+
+    function newLex(kind, label, parent, node) {
+      var color = kind === 'global' ? COLORS[0] : COLORS[1 + (colorCounter++ % (COLORS.length - 1))];
+      var lex = { id: lexScopes.length, kind: kind, label: label, parent: parent, node: node, color: color, decls: [] };
+      lexScopes.push(lex);
+      if (node) nodeLex.set(node, lex);
+      return lex;
+    }
+    function lexLabel(lex) { return lex.color.emoji + ' ' + lex.label; }
+
+    snapshot = function () {
+      return lexScopes.map(function (l) {
+        return {
+          id: 'L' + l.id, label: l.label, color: l.color.key, emoji: l.color.emoji,
+          parent: l.parent ? 'L' + l.parent.id : null, planned: true, retained: false,
+          vars: l.decls.map(function (d) {
+            var locked = d.kind === 'let' || d.kind === 'const' || d.kind === 'class';
+            var display = d.kind === 'var' ? 'undefined' : d.kind === 'function' ? 'ƒ' : d.kind === 'param' ? '…' : '🔒';
+            return { name: d.name, kind: d.kind, display: display, locked: locked };
+          })
+        };
+      });
+    };
+
+    function patternNames(p, out) {
+      out = out || [];
+      if (!p) return out;
+      switch (p.type) {
+        case 'Identifier': out.push(p); break;
+        case 'ArrayPattern': p.elements.forEach(function (e) { patternNames(e, out); }); break;
+        case 'ObjectPattern': p.properties.forEach(function (pr) { patternNames(pr.type === 'RestElement' ? pr.argument : pr.value, out); }); break;
+        case 'AssignmentPattern': patternNames(p.left, out); break;
+        case 'RestElement': patternNames(p.argument, out); break;
+      }
+      return out;
+    }
+    function hasLexicalDecl(stmts) {
+      return stmts.some(function (s) {
+        return (s.type === 'VariableDeclaration' && s.kind !== 'var') || s.type === 'ClassDeclaration' || s.type === 'FunctionDeclaration';
+      });
+    }
+
+    function declare(lex, name, kind, line, fnNode) {
+      bump(line);
+      var where = lexLabel(lex);
+      if (kind === 'param') {
+        push('Compiler', 'I found the parameter `' + name + '` for the ' + where + ' bucket (line ' + line + ').', line);
+        lex.decls.push({ name: name, kind: kind, line: line });
+        push('SM', 'Noted. The parameter gets its value when the function is called.', line);
+        return;
+      }
+      push('Compiler', 'I found a ' + KIND_TEXT[kind] + ' declaration for `' + name + '` in the ' + where + ' bucket (line ' + line + '). Have you heard of it?', line);
+      var ex = null;
+      for (var i = 0; i < lex.decls.length; i++) if (lex.decls[i].name === name) ex = lex.decls[i];
+      if (ex) {
+        if (kind === 'var') { push('SM', 'Yes, `' + name + '` already exists. var allows redeclaration, so I will not create a new one: both are the SAME variable.', line); return; }
+        if (kind === 'function') { ex.kind = 'function'; ex.node = fnNode; push('SM', 'Yes, that name already exists. The function declaration wins, I set its value to the function.', line); return; }
+      }
+      lex.decls.push({ name: name, kind: kind, line: line, node: fnNode });
+      if (kind === 'var') push('SM', 'No. Creating it. Since it is a var, its initial value is `undefined`.', line);
+      else if (kind === 'function') push('SM', 'No. Creating it, and I set its value to the function right away. That is why you can call this function before its declaration (hoisting).', line);
+      else push('SM', 'No. Creating it, but since it is a ' + kind + ', I keep it locked (TDZ). It gets its value in the second pass, when execution reaches this line.', line);
+    }
+
+    function openScope(kind, label, parent, node, line) {
+      bump(line);
+      var lex = newLex(kind, label, parent, node);
+      push('Compiler', 'A new bucket starts here: ' + label + ' (line ' + line + ').', line);
+      push('SM', 'I opened the ' + lex.color.emoji + ' ' + lex.color.name + ' bucket. Its parent is the ' + lexLabel(parent) + ' bucket, because this code is written inside it.', line);
+      return lex;
+    }
+
+    function markBody(n, label) { if (n && n.type === 'BlockStatement') n.__label = label; }
+
+    function visitFunction(node, parentLex, label) {
+      var line = L(node);
+      var flex = openScope('function', label, parentLex, node, line);
+      node.params.forEach(function (p) { patternNames(p).forEach(function (id) { var sv = hl; hl = rng(id); declare(flex, id.name, 'param', L(id)); hl = sv; }); });
+      node.params.forEach(function (p) { if (p.type === 'AssignmentPattern') visit(p.right, flex, flex); });
+      if (node.body.type === 'BlockStatement') {
+        node.body.__fnBody = true;
+        node.body.body.forEach(function (s) { visit(s, flex, flex); });
+      } else visit(node.body, flex, flex);
+      var svp = hl; hl = { a: node.loc.end.line, b: node.loc.end.column - 1, c: node.loc.end.line, d: node.loc.end.column };
+      push('Compiler', 'The plan for the ' + lexLabel(flex) + ' bucket is ready. This bucket is not real yet: it will be created fresh every time the function is called.', node.loc.end.line); hl = svp;
+    }
+
+    function nameFunction(target, fn) {
+      if (fn && (fn.type === 'ArrowFunctionExpression' || fn.type === 'FunctionExpression') && !fn.__name) fn.__name = target;
+    }
+
+    function visit(node, lex, fnLex) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return visit0(node, lex, fnLex); } finally { hl = sv; }
+    }
+    function visit0(node, lex, fnLex) {
+      if (!node || typeof node.type !== 'string') return;
+      var line = L(node);
+      switch (node.type) {
+        case 'VariableDeclaration':
+          node.declarations.forEach(function (d) {
+            if (d.id.type === 'Identifier') nameFunction(d.id.name, d.init);
+            patternNames(d.id).forEach(function (id) { var sv = hl; hl = rng(id); declare(node.kind === 'var' ? fnLex : lex, id.name, node.kind, L(id)); hl = sv; });
+          });
+          node.declarations.forEach(function (d) { visit(d.init, lex, fnLex); });
+          return;
+        case 'FunctionDeclaration':
+          var svd = hl; hl = rng(node.id); declare(lex, node.id.name, 'function', line, node); hl = svd;
+          visitFunction(node, lex, node.id.name + ' function');
+          return;
+        case 'FunctionExpression':
+        case 'ArrowFunctionExpression': {
+          var nm = node.id ? node.id.name : node.__name;
+          visitFunction(node, lex, nm ? nm + ' function' : (node.type === 'ArrowFunctionExpression' ? 'arrow function' : 'anonymous function'));
+          return;
+        }
+        case 'BlockStatement':
+          if (hasLexicalDecl(node.body)) {
+            var blex = openScope('block', node.__label || 'block', lex, node, line);
+            node.body.forEach(function (s) { visit(s, blex, fnLex); });
+          } else node.body.forEach(function (s) { visit(s, lex, fnLex); });
+          return;
+        case 'ForStatement': {
+          markBody(node.body, 'loop body');
+          var target = lex;
+          if (node.init && node.init.type === 'VariableDeclaration' && node.init.kind !== 'var') target = openScope('block', 'for loop', lex, node, line);
+          visit(node.init, target, fnLex); visit(node.test, target, fnLex); visit(node.update, target, fnLex); visit(node.body, target, fnLex);
+          return;
+        }
+        case 'ForOfStatement':
+        case 'ForInStatement': {
+          markBody(node.body, 'loop body');
+          visit(node.right, lex, fnLex);
+          var t2 = lex;
+          if (node.left.type === 'VariableDeclaration' && node.left.kind !== 'var') t2 = openScope('block', node.type === 'ForOfStatement' ? 'for...of loop' : 'for...in loop', lex, node, line);
+          visit(node.left, t2, fnLex); visit(node.body, t2, fnLex);
+          return;
+        }
+        case 'IfStatement':
+          visit(node.test, lex, fnLex);
+          markBody(node.consequent, 'if block'); visit(node.consequent, lex, fnLex);
+          if (node.alternate) { markBody(node.alternate, 'else block'); visit(node.alternate, lex, fnLex); }
+          return;
+        case 'ClassDeclaration':
+          var svc = hl; hl = rng(node.id); declare(lex, node.id.name, 'class', line); hl = svc;
+          return;
+        case 'Property':
+          if (node.key && node.key.type === 'Identifier') nameFunction(node.key.name, node.value);
+          visit(node.value, lex, fnLex);
+          return;
+        case 'AssignmentExpression':
+          if (node.left.type === 'Identifier') nameFunction(node.left.name, node.right);
+          visit(node.left, lex, fnLex); visit(node.right, lex, fnLex);
+          return;
+        default:
+          Object.keys(node).forEach(function (key) {
+            if (key === 'loc' || key === 'type' || key === 'start' || key === 'end' || key.indexOf('__') === 0) return;
+            var v = node[key];
+            if (Array.isArray(v)) v.forEach(function (c) { if (c && typeof c.type === 'string') visit(c, lex, fnLex); });
+            else if (v && typeof v.type === 'string') visit(v, lex, fnLex);
+          });
+      }
+    }
+
+    var globalLex = newLex('global', 'global', null, ast);
+    push('Compiler', 'The syntax is valid and the AST is ready. Now I am planning the buckets: which name belongs to which bucket.', 1);
+    push('SM', 'The ' + lexLabel(globalLex) + ' bucket, the global scope, is ready. Tell me whenever you find a declaration.', 1);
+    ast.body.forEach(function (s, i) { section = 'c' + i; secStart = L(s); secEnd = s.loc.end.line; visit(s, globalLex, globalLex); });
+    var endLine = ast.loc.end.line;
+    push('Compiler', 'The plan is done: every bucket and every name is known. No value has been computed yet. Handing the code over to Engine.', endLine);
+
+    // ---------------- Phase 2: Engine <-> Scope Manager ----------------
+    phase = 2;
+    var insts = [];
+    var instCount = new Map();
+    var idCounter = 0;
+    var cur = null;
+    var curLine = 1;
+    var callDepth = 0;
+    var timers = [];
+
+    function newInst(lex, parent, strict) {
+      var n = (instCount.get(lex.id) || 0) + 1;
+      instCount.set(lex.id, n);
+      var inst = { id: 'I' + (idCounter++), lex: lex, n: n, parent: parent, vars: new Map(), strict: strict, alive: true, retained: false };
+      insts.push(inst);
+      return inst;
+    }
+    function instName(inst) { return inst.lex.label + (inst.lex.kind !== 'global' ? ' #' + inst.n : ''); }
+    function instLabel(inst) { return inst.lex.color.emoji + ' ' + instName(inst); }
+
+    var consoleObj = {};
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      consoleObj[k] = function () {
+        var parts = Array.prototype.slice.call(arguments).map(fmtConsole);
+        push('Konsol', parts.join(' '), curLine, k === 'error' || k === 'warn' ? 'console-warn' : 'console');
+      };
+    });
+    var setTimeoutFn = function (node, fn, ms) {
+      if (!(fn instanceof Closure)) throw new SimError('TypeError', 'setTimeout needs a function', L(node));
+      var t = { fn: fn, ms: Number(ms) || 0, order: timers.length, args: Array.prototype.slice.call(arguments, 3), line: L(node), node: node, done: false };
+      timers.push(t);
+      push('Engine', 'setTimeout: handing the callback to a ' + t.ms + ' ms timer. It will not run now, only after all the code has finished.', L(node));
+      return timers.length;
+    };
+    setTimeoutFn.__raw = true;
+    var builtins = new Map([
+      ['console', consoleObj], ['Math', Math], ['JSON', JSON], ['Number', Number], ['String', String],
+      ['Boolean', Boolean], ['Array', Array], ['Object', Object], ['parseInt', parseInt], ['parseFloat', parseFloat],
+      ['isNaN', isNaN], ['setTimeout', setTimeoutFn], ['NaN', NaN], ['Infinity', Infinity]
+    ]);
+    var builtinNames = new Map();
+    builtins.forEach(function (v, k) { if (v && (typeof v === 'object' || typeof v === 'function')) builtinNames.set(v, k); });
+
+    function fmt(v, depth) {
+      depth = depth || 0;
+      if (v instanceof Closure) return 'ƒ ' + (v.name || 'anonymous') + '()';
+      if (typeof v === 'function') {
+        if (v.__closure) return fmt(v.__closure, depth);
+        return 'ƒ ' + (builtinNames.get(v) || v.name || 'native') + '()';
+      }
+      if (typeof v === 'string') return '"' + (v.length > 22 ? v.slice(0, 22) + '…' : v) + '"';
+      if (v === undefined) return 'undefined';
+      if (v === null) return 'null';
+      if (Array.isArray(v)) {
+        if (depth > 1) return '[…]';
+        return '[' + v.slice(0, 4).map(function (x) { return fmt(x, depth + 1); }).join(', ') + (v.length > 4 ? ', …' : '') + ']';
+      }
+      if (typeof v === 'object') {
+        if (builtinNames.has(v)) return builtinNames.get(v) + ' {…}';
+        if (v instanceof RegExp) return String(v);
+        if (depth > 1) return '{…}';
+        var ks = Object.keys(v);
+        return '{' + ks.slice(0, 3).map(function (k) { return k + ': ' + fmt(v[k], depth + 1); }).join(', ') + (ks.length > 3 ? ', …' : '') + '}';
+      }
+      return String(v);
+    }
+    function fmtConsole(v) { return typeof v === 'string' ? v : fmt(v); }
+
+    snapshot = function () {
+      return insts.filter(function (i) { return i.alive; }).map(function (i) {
+        var vars = [];
+        i.vars.forEach(function (b, name) {
+          vars.push({ name: name, kind: b.kind, display: b.init ? fmt(b.value) : '🔒', locked: !b.init });
+        });
+        return {
+          id: i.id, label: instName(i), color: i.lex.color.key, emoji: i.lex.color.emoji,
+          parent: i.parent && i.parent.alive ? i.parent.id : null, planned: false, retained: i.retained, vars: vars
+        };
+      });
+    };
+
+    function fail(kind, msg, node) { throw new SimError(kind, msg, node ? L(node) : curLine); }
+
+    function findBinding(name) {
+      var path = [];
+      var s = cur;
+      while (s) { path.push(s); if (s.vars.has(name)) return { inst: s, path: path }; s = s.parent; }
+      return { inst: null, path: path };
+    }
+    function chainText(path, found) {
+      if (path.length === 1) return 'Found it in the ' + instLabel(found) + ' bucket';
+      return path.slice(0, -1).map(function (p, i) { return (i ? 'not in ' : 'Not in ') + instLabel(p); }).join(' → ') + ' → found it in ' + instLabel(found);
+    }
+    function missText(path) {
+      return path.map(function (p, i) { return (i ? 'not in ' : 'Not in ') + instLabel(p); }).join(' → ');
+    }
+
+    function readVar(name, node) {
+      var line = L(node);
+      push('Engine', 'I need `' + name + '`. Looking it up as a SOURCE: I will read its value.', line);
+      var r = findBinding(name);
+      if (r.inst) {
+        var b = r.inst.vars.get(name);
+        if (!b.init) {
+          push('SM', chainText(r.path, r.inst) + ', but it is locked (TDZ): its declaration line has not run yet.', line);
+          fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+        }
+        push('SM', chainText(r.path, r.inst) + '. Its value: ' + fmt(b.value), line);
+        return b.value;
+      }
+      if (builtins.has(name)) {
+        push('SM', 'Not in any bucket, but `' + name + '` is a built-in (global) JavaScript object. Here you go.', line);
+        return builtins.get(name);
+      }
+      push('SM', missText(r.path) + '. I have never heard of this name.', line);
+      fail('ReferenceError', name + ' is not defined', node);
+    }
+
+    function resolveTarget(name, node) {
+      var line = L(node);
+      push('Engine', 'I am going to assign to `' + name + '`. Looking it up as a TARGET.', line);
+      var r = findBinding(name);
+      if (r.inst) { push('SM', chainText(r.path, r.inst) + '.', line); return r.inst; }
+      if (cur.strict) {
+        push('SM', missText(r.path) + '. We are in strict mode, so I will not create a new variable.', line);
+        fail('ReferenceError', name + ' is not defined', node);
+      }
+      var g = insts[0];
+      g.vars.set(name, { kind: 'var', value: undefined, init: true });
+      push('SM', missText(r.path) + '. This is sloppy (non-strict) mode, so I create a NEW variable in the 🔴 global bucket. That is an accidental global, usually caused by a typo.', line);
+      return g;
+    }
+
+    function assignTo(inst, name, value, node, isDecl) {
+      var b = inst.vars.get(name);
+      if (!isDecl && b.kind === 'const' && b.init) {
+        push('SM', '`' + name + '` is a const, it cannot be reassigned.', L(node));
+        fail('TypeError', 'Assignment to constant variable.', node);
+      }
+      if (!isDecl && !b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+      var wasLocked = !b.init;
+      b.value = value; b.init = true;
+      push('Engine', (wasLocked ? 'Unlocked: ' : 'Assigned ') + '`' + name + '` = ' + fmt(value), L(node));
+    }
+
+    function hoistInto(inst, lex) {
+      var out = [];
+      lex.decls.forEach(function (d) {
+        if (d.kind === 'param') { if (!inst.vars.has(d.name)) inst.vars.set(d.name, { kind: 'param', value: undefined, init: true }); return; }
+        if (d.kind === 'var') {
+          if (!inst.vars.has(d.name)) inst.vars.set(d.name, { kind: 'var', value: undefined, init: true });
+          out.push('`' + d.name + '` = undefined');
+        } else if (d.kind === 'function') {
+          inst.vars.set(d.name, { kind: 'function', value: new Closure(d.node, inst, d.name), init: true });
+          out.push('`' + d.name + '` = ƒ');
+        } else {
+          inst.vars.set(d.name, { kind: d.kind, value: undefined, init: false });
+          out.push('`' + d.name + '` 🔒');
+        }
+      });
+      return out;
+    }
+
+    function chainHas(scope, inst) { while (scope) { if (scope === inst) return true; scope = scope.parent; } return false; }
+    function collectClosures(v, out, depth, seen) {
+      depth = depth || 0; seen = seen || new Set();
+      if (v instanceof Closure) { out.push(v); return; }
+      if (typeof v === 'function' && v.__closure) { out.push(v.__closure); return; }
+      if (v && typeof v === 'object' && depth < 3 && !seen.has(v) && !builtinNames.has(v)) {
+        seen.add(v);
+        Object.keys(v).forEach(function (k) { collectClosures(v[k], out, depth + 1, seen); });
+      }
+    }
+    function isReachable(inst, extra) {
+      var cl = [];
+      collectClosures(extra, cl);
+      insts.forEach(function (s) {
+        if (s.alive && s !== inst && !chainHas(s, inst)) s.vars.forEach(function (b) { collectClosures(b.value, cl); });
+      });
+      timers.forEach(function (t) { if (!t.done) cl.push(t.fn); });
+      return cl.some(function (c) { return chainHas(c.scope, inst); });
+    }
+    function releaseInst(inst, extra, line) {
+      if (isReachable(inst, extra)) {
+        inst.retained = true;
+        push('SM', 'I am NOT removing the ' + instLabel(inst) + ' bucket: a function still holds on to it (closure). Its variables stay alive.', line);
+      } else {
+        inst.alive = false;
+        push('SM', 'Nobody needs the ' + instLabel(inst) + ' bucket anymore, removing it.', line);
+      }
+    }
+
+    function exprName(n) {
+      if (!n) return 'funksiya';
+      if (n.type === 'Identifier') return n.name;
+      if (n.type === 'MemberExpression') return exprName(n.object) + (n.computed ? '[…]' : '.' + n.property.name);
+      return 'funksiya';
+    }
+    function propKey(n) { return n.computed ? evaluate(n.property) : n.property.name; }
+    function getProp(obj, key, node) {
+      if (obj === null || obj === undefined) fail('TypeError', 'Cannot read properties of ' + obj + " (reading '" + String(key) + "')", node);
+      if (obj instanceof Closure) return key === 'name' ? obj.name : undefined;
+      return obj[key];
+    }
+    function toNative(v) {
+      if (v instanceof Closure) {
+        var f = function () { return callClosure(v, Array.prototype.slice.call(arguments), undefined, v.name || 'callback', null); };
+        f.__closure = v;
+        return f;
+      }
+      return v;
+    }
+
+    function makeClosure(node) {
+      var name = node.id ? node.id.name : (node.__name || '');
+      var c = new Closure(node, cur, name || (node.type === 'ArrowFunctionExpression' ? 'arrow' : 'anonim'));
+      push('Engine', 'Creating a new function value' + (name ? ' (`' + name + '`)' : '') + '. It remembers the ' + instLabel(cur) + ' bucket where it was created: wherever it is called later, it will look up variables FROM THERE.', L(node));
+      return c;
+    }
+
+    function callClosure(fn, args, thisVal, calleeName, callNode) {
+      if (++callDepth > 40) { callDepth--; fail('RangeError', 'Maximum call stack size exceeded', callNode); }
+      var node = fn.node;
+      var lex = nodeLex.get(node);
+      var line = callNode ? L(callNode) : L(node); bump(line);
+      var prevCur = cur;
+      var bodyStrict = node.body.type === 'BlockStatement' && node.body.body[0] && node.body.body[0].directive === 'use strict';
+      try {
+        var inst = newInst(lex, fn.scope, fn.scope.strict || bodyStrict);
+        if (node.type !== 'ArrowFunctionExpression') inst.thisVal = thisVal;
+        push('Engine', 'Calling the function `' + fn.name + '`.', line);
+        var t = 'Opening a new bucket for it: ' + instLabel(inst) + '. Its parent is ' + instLabel(fn.scope) + ', where the function was WRITTEN';
+        if (prevCur !== fn.scope) t += ', not ' + instLabel(prevCur) + ', where it was called from (lexical scope)';
+        push('SM', t + '.', line);
+        cur = inst;
+        var hoisted = hoistInto(inst, lex);
+        if (hoisted.length) push('SM', 'Following the plan, I pre-filled the bucket (hoisting): ' + hoisted.join(', ') + '.', line);
+        node.params.forEach(function (p, i) {
+          if (p.type === 'RestElement') bindPattern(p.argument, args.slice(i), 'param');
+          else bindPattern(p, args[i], 'param');
+        });
+        var result;
+        if (node.body.type === 'BlockStatement') {
+          try { execStatements(node.body.body); } catch (e) { if (e instanceof ReturnSignal) result = e.value; else throw e; }
+        } else result = evaluate(node.body);
+        bump(callNode ? L(callNode) : node.loc.end.line);
+        push('Engine', '`' + fn.name + '` finished and returns ' + fmt(result) + '.', callNode ? L(callNode) : node.loc.end.line);
+        cur = prevCur;
+        releaseInst(inst, result, callNode ? L(callNode) : node.loc.end.line);
+        return result;
+      } finally { cur = prevCur; callDepth--; }
+    }
+
+    function binop(op, a, b, node) {
+      switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return a / b;
+        case '%': return a % b;
+        case '**': return Math.pow(a, b);
+        case '==': return a == b;
+        case '!=': return a != b;
+        case '===': return a === b;
+        case '!==': return a !== b;
+        case '<': return a < b;
+        case '>': return a > b;
+        case '<=': return a <= b;
+        case '>=': return a >= b;
+        case '&&': return a && b;
+        case '||': return a || b;
+        case '??': return a !== null && a !== undefined ? a : b;
+        case '&': return a & b;
+        case '|': return a | b;
+        case '^': return a ^ b;
+        case '<<': return a << b;
+        case '>>': return a >> b;
+        case '>>>': return a >>> b;
+        case 'in': if (b === null || typeof b !== 'object') fail('TypeError', "Cannot use 'in' operator", node); return a in b;
+        case 'instanceof': return typeof b === 'function' ? a instanceof b : false;
+      }
+      fail('Unsupported', 'The simulator does not support this operator: ' + op, node);
+    }
+
+    function unary(node) {
+      if (node.operator === 'typeof' && node.argument.type === 'Identifier' && node.argument.name !== 'undefined') {
+        var name = node.argument.name;
+        var r = findBinding(name);
+        if (!r.inst && !builtins.has(name)) {
+          push('Engine', 'typeof `' + name + '`: looking it up as a SOURCE.', L(node));
+          push('SM', missText(r.path) + '. No such name exists (undeclared). But typeof is special: it does not throw, it returns "undefined".', L(node));
+          return 'undefined';
+        }
+      }
+      if (node.operator === 'delete') {
+        if (node.argument.type === 'MemberExpression') { var o = evaluate(node.argument.object); return delete o[propKey(node.argument)]; }
+        return true;
+      }
+      var v = evaluate(node.argument);
+      switch (node.operator) {
+        case 'typeof': return (v instanceof Closure || typeof v === 'function') ? 'function' : typeof v;
+        case '!': return !v;
+        case '-': return -v;
+        case '+': return +v;
+        case '~': return ~v;
+        case 'void': return undefined;
+      }
+    }
+
+    function update(node) {
+      var inc = node.operator === '++';
+      if (node.argument.type === 'Identifier') {
+        var name = node.argument.name;
+        var inst = resolveTarget(name, node.argument);
+        var b = inst.vars.get(name);
+        if (!b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+        var old = Number(b.value);
+        push('Engine', 'Reading the current value of `' + name + '` (' + fmt(b.value) + '), ' + (inc ? 'adding 1' : 'subtracting 1') + ' and writing it back. Here `' + name + '` is both a SOURCE and a TARGET.', L(node));
+        assignTo(inst, name, inc ? old + 1 : old - 1, node.argument, false);
+        return node.prefix ? (inc ? old + 1 : old - 1) : old;
+      }
+      if (node.argument.type === 'MemberExpression') {
+        var obj = evaluate(node.argument.object);
+        var key = propKey(node.argument);
+        var o2 = Number(getProp(obj, key, node));
+        obj[key] = inc ? o2 + 1 : o2 - 1;
+        push('Engine', exprName(node.argument) + ' = ' + fmt(obj[key]) + ' assigned (an object property, not a variable in a bucket).', L(node));
+        return node.prefix ? obj[key] : o2;
+      }
+      fail('Unsupported', 'The simulator does not support this expression', node);
+    }
+
+    function assignment(node) {
+      var op = node.operator;
+      if (node.left.type === 'Identifier') {
+        var name = node.left.name;
+        var inst = resolveTarget(name, node.left);
+        var value;
+        if (op === '=') value = evaluate(node.right);
+        else {
+          var b = inst.vars.get(name);
+          if (!b.init) fail('ReferenceError', "Cannot access '" + name + "' before initialization", node);
+          push('Engine', 'Also reading the current value of `' + name + '`: ' + fmt(b.value) + '. Here `' + name + '` is both a SOURCE and a TARGET.', L(node));
+          value = binop(op.slice(0, -1), b.value, evaluate(node.right), node);
+        }
+        assignTo(inst, name, value, node.left, false);
+        return value;
+      }
+      if (node.left.type === 'MemberExpression') {
+        var obj = evaluate(node.left.object);
+        var key = propKey(node.left);
+        if (obj === null || obj === undefined) fail('TypeError', 'Cannot set properties of ' + obj + " (setting '" + key + "')", node);
+        var v = op === '=' ? evaluate(node.right) : binop(op.slice(0, -1), obj[key], evaluate(node.right), node);
+        obj[key] = v;
+        push('Engine', exprName(node.left) + ' = ' + fmt(v) + ' assigned. This is an object property, not a variable in a bucket, so I do not need Scope Manager.', L(node));
+        return v;
+      }
+      var val = evaluate(node.right);
+      bindPattern(node.left, val, null);
+      return val;
+    }
+
+    function bindPattern(p, value, kind) {
+      switch (p.type) {
+        case 'Identifier': {
+          if (kind === 'param') {
+            cur.vars.get(p.name).value = value;
+            push('Engine', 'Parameter `' + p.name + '` = ' + fmt(value) + ' (implicit assignment, TARGET).', L(p));
+            return;
+          }
+          var inst = resolveTarget(p.name, p);
+          assignTo(inst, p.name, value, p, !!kind);
+          return;
+        }
+        case 'AssignmentPattern':
+          return bindPattern(p.left, value === undefined ? evaluate(p.right) : value, kind);
+        case 'ArrayPattern': {
+          if (value === null || value === undefined) fail('TypeError', fmt(value) + ' is not iterable', p);
+          var arr = Array.from(value);
+          p.elements.forEach(function (e, i) {
+            if (!e) return;
+            if (e.type === 'RestElement') bindPattern(e.argument, arr.slice(i), kind);
+            else bindPattern(e, arr[i], kind);
+          });
+          return;
+        }
+        case 'ObjectPattern': {
+          if (value === null || value === undefined) fail('TypeError', "Cannot destructure '" + fmt(value) + "'", p);
+          var used = [];
+          p.properties.forEach(function (pr) {
+            if (pr.type === 'RestElement') {
+              var rest = Object.assign({}, value);
+              used.forEach(function (k) { delete rest[k]; });
+              bindPattern(pr.argument, rest, kind);
+              return;
+            }
+            var key = pr.computed ? evaluate(pr.key) : (pr.key.type === 'Identifier' ? pr.key.name : pr.key.value);
+            used.push(key);
+            bindPattern(pr.value, value[key], kind);
+          });
+          return;
+        }
+        case 'MemberExpression': {
+          var obj = evaluate(p.object);
+          obj[propKey(p)] = value;
+          return;
+        }
+      }
+      fail('Unsupported', 'The simulator does not support this pattern: ' + p.type, p);
+    }
+
+    function callExpr(node) {
+      var fn, thisVal, calleeName = exprName(node.callee);
+      if (node.callee.type === 'MemberExpression') {
+        thisVal = evaluate(node.callee.object);
+        if (node.callee.optional && (thisVal === null || thisVal === undefined)) throw CHAIN;
+        fn = getProp(thisVal, propKey(node.callee), node.callee);
+      } else fn = evaluate(node.callee);
+      if (node.optional && (fn === null || fn === undefined)) throw CHAIN;
+      var args = [];
+      node.arguments.forEach(function (a) {
+        if (a.type === 'SpreadElement') Array.prototype.push.apply(args, Array.from(evaluate(a.argument)));
+        else args.push(evaluate(a));
+      });
+      curLine = L(node);
+      if (fn instanceof Closure) return callClosure(fn, args, thisVal, calleeName, node);
+      if (typeof fn === 'function') {
+        if (fn.__raw) return fn.apply(thisVal, [node].concat(args));
+        if (fn.__closure) return callClosure(fn.__closure, args, thisVal, calleeName, node);
+        try { return fn.apply(thisVal, args.map(toNative)); }
+        catch (e) {
+          if (e instanceof SimError || e instanceof StopSignal || e instanceof ReturnSignal) throw e;
+          fail(e && e.name ? e.name : 'Error', e && e.message ? e.message : String(e), node);
+        }
+      }
+      fail('TypeError', calleeName + ' is not a function', node);
+    }
+
+    function evaluate(node) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return evaluate0(node); } finally { hl = sv; }
+    }
+    function evaluate0(node) {
+      curLine = L(node);
+      switch (node.type) {
+        case 'Literal': return node.regex ? new RegExp(node.regex.pattern, node.regex.flags) : node.value;
+        case 'TemplateLiteral': {
+          var s = '';
+          node.quasis.forEach(function (q, i) {
+            s += q.value.cooked;
+            if (i < node.expressions.length) { var v = evaluate(node.expressions[i]); s += (v instanceof Closure) ? fmt(v) : String(v); }
+          });
+          return s;
+        }
+        case 'Identifier':
+          if (node.name === 'undefined') return undefined;
+          return readVar(node.name, node);
+        case 'ArrayExpression': {
+          var a = [];
+          node.elements.forEach(function (e) {
+            if (!e) a.push(undefined);
+            else if (e.type === 'SpreadElement') Array.prototype.push.apply(a, Array.from(evaluate(e.argument)));
+            else a.push(evaluate(e));
+          });
+          return a;
+        }
+        case 'ObjectExpression': {
+          var o = {};
+          node.properties.forEach(function (p) {
+            if (p.type === 'SpreadElement') { Object.assign(o, evaluate(p.argument)); return; }
+            var key = p.computed ? evaluate(p.key) : (p.key.type === 'Identifier' ? p.key.name : p.key.value);
+            o[key] = evaluate(p.value);
+          });
+          return o;
+        }
+        case 'FunctionExpression':
+        case 'ArrowFunctionExpression':
+          return makeClosure(node);
+        case 'BinaryExpression': return binop(node.operator, evaluate(node.left), evaluate(node.right), node);
+        case 'LogicalExpression': {
+          var l = evaluate(node.left);
+          if (node.operator === '&&') return l ? evaluate(node.right) : l;
+          if (node.operator === '||') return l ? l : evaluate(node.right);
+          return (l !== null && l !== undefined) ? l : evaluate(node.right);
+        }
+        case 'UnaryExpression': return unary(node);
+        case 'UpdateExpression': return update(node);
+        case 'AssignmentExpression': return assignment(node);
+        case 'ConditionalExpression': return evaluate(node.test) ? evaluate(node.consequent) : evaluate(node.alternate);
+        case 'SequenceExpression': { var sv; node.expressions.forEach(function (e) { sv = evaluate(e); }); return sv; }
+        case 'MemberExpression': {
+          var obj = evaluate(node.object);
+          if (node.optional && (obj === null || obj === undefined)) throw CHAIN;
+          return getProp(obj, propKey(node), node);
+        }
+        case 'ChainExpression':
+          try { return evaluate(node.expression); } catch (e) { if (e === CHAIN) return undefined; throw e; }
+        case 'CallExpression': return callExpr(node);
+        case 'ThisExpression': {
+          var sc = cur;
+          while (sc && !('thisVal' in sc)) sc = sc.parent;
+          return sc ? sc.thisVal : undefined;
+        }
+        case 'NewExpression': {
+          var C = evaluate(node.callee);
+          if (typeof C !== 'function' || C.__raw) fail('Unsupported', 'The simulator only supports new with built-in constructors', node);
+          var cargs = node.arguments.map(evaluate);
+          return new (Function.prototype.bind.apply(C, [null].concat(cargs)))();
+        }
+      }
+      fail('Unsupported', 'The simulator does not support this syntax yet: ' + node.type, node);
+    }
+
+    function execStatements(stmts) { stmts.forEach(exec); }
+    function execBranch(n) { return n.type === 'BlockStatement' ? execBlock(n) : exec(n); }
+
+    function withScope(inst, node, fn) {
+      var prev = cur;
+      cur = inst;
+      try { fn(); }
+      catch (e) {
+        cur = prev;
+        if (e instanceof ReturnSignal || e instanceof BreakSignal || e instanceof ContinueSignal) releaseInst(inst, e.value, node.loc.end.line);
+        throw e;
+      }
+      cur = prev;
+      releaseInst(inst, undefined, node.loc.end.line);
+    }
+
+    function execBlock(node) {
+      var lex = node.__fnBody ? null : nodeLex.get(node);
+      if (!lex) return execStatements(node.body);
+      var inst = newInst(lex, cur, cur.strict);
+      var h = hoistInto(inst, lex);
+      push('SM', 'A block starts: opening a new bucket, ' + instLabel(inst) + '.' + (h.length ? ' Pre-filled with: ' + h.join(', ') + '.' : ''), L(node));
+      withScope(inst, node, function () { execStatements(node.body); });
+    }
+
+    function execVarDecl(node) {
+      node.declarations.forEach(function (d) {
+        if (!d.init) {
+          if (node.kind === 'var') {
+            push('Engine', '`' + patternNames(d.id).map(function (i) { return i.name; }).join(', ') + '` has no initial value. As a var it is already undefined from hoisting, nothing to do.', L(d));
+            return;
+          }
+          bindPattern(d.id, undefined, node.kind);
+          return;
+        }
+        var v = evaluate(d.init);
+        bindPattern(d.id, v, node.kind);
+      });
+    }
+
+    function execFor(node) {
+      var lex = nodeLex.get(node);
+      var n = 0;
+      if (!lex) {
+        if (node.init) { if (node.init.type === 'VariableDeclaration') exec(node.init); else evaluate(node.init); }
+        while (node.test ? evaluate(node.test) : true) {
+          if (++n > LOOP_MAX) fail('Limit', 'The loop ran more than ' + LOOP_MAX + ' times', node);
+          try { execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          if (node.update) evaluate(node.update);
+        }
+        return;
+      }
+      var outer = cur;
+      var inst = newInst(lex, outer, outer.strict);
+      hoistInto(inst, lex);
+      push('SM', 'The loop starts: opening a new bucket for the let variable, ' + instLabel(inst) + '.', L(node));
+      cur = inst;
+      try {
+        exec(node.init);
+        while (true) {
+          if (node.test && !evaluate(node.test)) break;
+          if (++n > LOOP_MAX) fail('Limit', 'The loop ran more than ' + LOOP_MAX + ' times', node);
+          var brk = false;
+          try { execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) brk = true; else if (!(e instanceof ContinueSignal)) throw e; }
+          if (brk) break;
+          var next = newInst(lex, outer, inst.strict);
+          inst.vars.forEach(function (b, k) { next.vars.set(k, { kind: b.kind, value: b.value, init: b.init }); });
+          cur = outer;
+          push('SM', 'A new bucket for the next iteration: ' + instLabel(next) + '. let creates a fresh variable on every iteration, and the current values are copied into it.', L(node));
+          releaseInst(inst, undefined, L(node));
+          inst = next;
+          cur = inst;
+          if (node.update) evaluate(node.update);
+        }
+      } finally { cur = outer; }
+      releaseInst(inst, undefined, node.loc.end.line);
+    }
+
+    function execForOf(node) {
+      var iterable = evaluate(node.right);
+      var items;
+      if (node.type === 'ForOfStatement') {
+        if (iterable === null || iterable === undefined) fail('TypeError', fmt(iterable) + ' is not iterable', node);
+        items = Array.from(iterable);
+      } else items = Object.keys(iterable || {});
+      var lex = nodeLex.get(node);
+      var decl = node.left.type === 'VariableDeclaration' ? node.left : null;
+      var pattern = decl ? decl.declarations[0].id : node.left;
+      for (var i = 0; i < items.length; i++) {
+        if (i + 1 > LOOP_MAX) fail('Limit', 'The loop ran more than ' + LOOP_MAX + ' times', node);
+        var brk = false;
+        var item = items[i];
+        bump(L(node)); hl = rng(node);
+        var run = function () {
+          try { hl = rng(node.left); bindPattern(pattern, item, decl ? decl.kind : null); execBranch(node.body); }
+          catch (e) { if (e instanceof BreakSignal) brk = true; else if (!(e instanceof ContinueSignal)) throw e; }
+        };
+        if (lex) {
+          var inst = newInst(lex, cur, cur.strict);
+          hoistInto(inst, lex);
+          push('SM', 'Iteration ' + (i + 1) + ': opening a new bucket, ' + instLabel(inst) + '.', L(node));
+          withScope(inst, node, run);
+        } else run();
+        if (brk) break;
+      }
+    }
+
+    function exec(node) {
+      var sv = hl; hl = rng(node) || sv;
+      try { return exec0(node); } finally { hl = sv; }
+    }
+    function exec0(node) {
+      curLine = L(node); bump(curLine);
+      switch (node.type) {
+        case 'VariableDeclaration': return execVarDecl(node);
+        case 'FunctionDeclaration':
+          push('Engine', '`' + node.id.name + '` is a function declaration. It was already prepared in the first pass, nothing to do here.', L(node));
+          return;
+        case 'ExpressionStatement':
+          if (node.directive) { push('Engine', '"' + node.directive + '" is a directive, skipping it.', L(node)); return; }
+          evaluate(node.expression);
+          return;
+        case 'ReturnStatement': throw new ReturnSignal(node.argument ? evaluate(node.argument) : undefined);
+        case 'IfStatement': {
+          var t = evaluate(node.test);
+          push('Engine', 'The condition is ' + (t ? 'true.' : 'false' + (node.alternate ? ', going to the else branch.' : ', skipping the block.')), L(node));
+          if (t) execBranch(node.consequent); else if (node.alternate) execBranch(node.alternate);
+          return;
+        }
+        case 'BlockStatement': return execBlock(node);
+        case 'ForStatement': return execFor(node);
+        case 'ForOfStatement':
+        case 'ForInStatement': return execForOf(node);
+        case 'WhileStatement': {
+          var n = 0;
+          while (evaluate(node.test)) {
+            if (++n > LOOP_MAX) fail('Limit', 'The loop ran more than ' + LOOP_MAX + ' times', node);
+            try { execBranch(node.body); }
+            catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          }
+          return;
+        }
+        case 'DoWhileStatement': {
+          var m = 0;
+          do {
+            if (++m > LOOP_MAX) fail('Limit', 'The loop ran more than ' + LOOP_MAX + ' times', node);
+            try { execBranch(node.body); }
+            catch (e) { if (e instanceof BreakSignal) break; if (!(e instanceof ContinueSignal)) throw e; }
+          } while (evaluate(node.test));
+          return;
+        }
+        case 'BreakStatement': throw new BreakSignal();
+        case 'ContinueStatement': throw new ContinueSignal();
+        case 'EmptyStatement': return;
+        case 'ThrowStatement': {
+          var tv = evaluate(node.argument);
+          fail('Error', tv && tv.message ? tv.message : fmtConsole(tv), node);
+        }
+      }
+      fail('Unsupported', 'The simulator does not support this syntax yet: ' + node.type, node);
+    }
+
+    // ---------------- Run ----------------
+    try {
+      section = 'einit'; secStart = secEnd = null;
+      divider('Second pass: Engine ↔ Scope Manager');
+      var g = newInst(globalLex, null, strictGlobal);
+      var gh = hoistInto(g, globalLex);
+      cur = g;
+      push('SM', 'Welcome, Engine! I prepared the 🔴 global bucket from the plan' + (gh.length ? ': ' + gh.join(', ') + '.' : '. It is empty.'), 1);
+      if (strictGlobal) push('Engine', 'Strict mode is on: assigning to an undeclared variable will throw an error.', 1);
+      ast.body.forEach(function (s, i) { section = 'e' + i; secStart = L(s); secEnd = s.loc.end.line; exec(s); });
+      if (timers.length) {
+        section = 'tdiv'; secStart = secEnd = null;
+        divider('Event loop: the main code is done, timers fire');
+        timers.slice().sort(function (a, b) { return a.ms - b.ms || a.order - b.order; }).forEach(function (tm) {
+          tm.done = true;
+          section = 't' + tm.order; secStart = tm.fn.node.loc.start.line; secEnd = tm.fn.node.loc.end.line;
+          cur = g;
+          push('Engine', tm.ms + ' ms passed, the timer fired. Calling the callback.', tm.line);
+          callClosure(tm.fn, tm.args, undefined, tm.fn.name, tm.node);
+        });
+      }
+      push('Engine', 'The code finished without errors.', endLine, 'done');
+    } catch (e) {
+      if (e instanceof StopSignal) {
+        steps.push({ speaker: 'Engine', text: 'Too many steps (' + MAX_STEPS + '+), maybe there is an infinite loop. The simulation stopped here.', line: lastLine, kind: 'error', phase: phase, buckets: snapshot() });
+      } else if (e instanceof SimError) {
+        if (e.kind === 'Unsupported' || e.kind === 'Limit') push('Engine', e.message + '. The simulation stopped here.', e.line, 'error');
+        else push('Engine', 'Uncaught ' + e.kind + ': ' + String(e.message).replace(/\.$/, '') + '. The program stopped here.', e.line, 'error');
+      } else if (e instanceof ReturnSignal || e instanceof BreakSignal || e instanceof ContinueSignal) {
+        push('Engine', 'return/break/continue is in the wrong place.', lastLine, 'error');
+      } else {
+        push('Engine', 'Unexpected simulator error: ' + (e && e.message ? e.message : String(e)), lastLine, 'error');
+      }
+    }
+    return steps;
+  }
+
+  var api = { simulate: simulate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ScopeSimEN = api;
+})(this);
+
+</script>
+<script>
+(function () {
+  var I18N = {
+    az: {
+      htmlTitle: 'Scope söhbəti: Compiler, Engine və Scope Manager',
+      title: 'Scope söhbəti',
+      intro: 'Solda kod yaz. Compiler, Engine və Scope Manager həmin kod haqqında addım-addım danışacaq, sağda isə qutuların necə dolduğunu görəcəksən.',
+      cast: 'Personajlar', castCompiler: '1-ci keçid', castEngine: '2-ci keçid', castSM: 'qutular',
+      run: '▶ Simulyasiyanı başlat', edit: '✎ Kodu redaktə et',
+      prev: '◀ Geri', next: 'İrəli ▶', play: '⏵ Oynat', pause: '⏸ Dayandır',
+      first: 'Başa qayıt', last: 'Sona keç',
+      slow: 'Yavaş', medium: 'Orta', fast: 'Sürətli',
+      bucketsTitle: 'Qutular (scope-lar)',
+      legend1: 'Qırıq xətt: plan, 1-ci keçid. Hələ heç bir dəyər yoxdur.',
+      legend2: 'Bərk xətt: real qutu, 2-ci keçid. #1, #2 hər yeni çağırışı göstərir.',
+      legend3: '🔒 kilidli (TDZ). Parıldayan qutu closure sayəsində silinməyib.',
+      conversation: 'Söhbət',
+      modeLabel: 'Göstərmə rejimi', modeGroup: 'Hissə-hissə', modeSub: 'Kiçik hissələr', subWord: 'Kiçik hissə', modeStep: 'Addım-addım',
+      groupWord: 'Hissə', passShort1: '1-ci keçid', passShort2: '2-ci keçid',
+      secIntro: 'Başlanğıc: kod oxunur', secInit: 'İcra başlayır', secTimer: 'Taymer callback-i',
+      lineWord: 'sətir', linesWord: 'sətir', stepsWord: 'addım',
+      phase1: '1-ci keçid: Compiler ↔ Scope Manager', phase2: '2-ci keçid: Engine ↔ Scope Manager',
+      emptyStart: '<strong>Söhbət hələ başlamayıb</strong>Nümunə seç və ya öz kodunu yaz, sonra “Simulyasiyanı başlat” düyməsinə bas.',
+      emptyEdit: '<strong>Kodu dəyiş</strong>Hazır olanda “Simulyasiyanı başlat” düyməsinə bas (və ya Ctrl+Enter).',
+      bucketsLater: 'Qutular simulyasiya başlayanda görünəcək.', noBuckets: 'Hələ heç bir qutu yoxdur.',
+      plan: 'plan', kept: 'closure saxlayır', empty: 'boşdur', custom: 'Öz kodum',
+      console: 'Konsol', error: 'Simulyatorda gözlənilməz xəta: ',
+      exampleLabel: 'Nümunə seç', codeLabel: 'JavaScript kodu', speed: 'Sürət'
+    },
+    en: {
+      htmlTitle: 'Scope conversation: Compiler, Engine and Scope Manager',
+      title: 'Scope conversation',
+      intro: 'Write code on the left. Compiler, Engine and Scope Manager will talk it through step by step, and on the right you will watch the buckets fill up.',
+      cast: 'Characters', castCompiler: 'first pass', castEngine: 'second pass', castSM: 'buckets',
+      run: '▶ Run simulation', edit: '✎ Edit code',
+      prev: '◀ Back', next: 'Next ▶', play: '⏵ Play', pause: '⏸ Pause',
+      first: 'Back to start', last: 'Jump to end',
+      slow: 'Slow', medium: 'Medium', fast: 'Fast',
+      bucketsTitle: 'Buckets (scopes)',
+      legend1: 'Dashed: the plan, first pass. No values yet.',
+      legend2: 'Solid: a real bucket, second pass. #1, #2 mark each new call.',
+      legend3: '🔒 locked (TDZ). A glowing bucket was kept alive by a closure.',
+      conversation: 'Conversation',
+      modeLabel: 'View mode', modeGroup: 'By part', modeSub: 'Small parts', subWord: 'Small part', modeStep: 'Step by step',
+      groupWord: 'Part', passShort1: 'First pass', passShort2: 'Second pass',
+      secIntro: 'Start: reading the code', secInit: 'Execution begins', secTimer: 'Timer callback',
+      lineWord: 'line', linesWord: 'lines', stepsWord: 'steps',
+      phase1: 'First pass: Compiler ↔ Scope Manager', phase2: 'Second pass: Engine ↔ Scope Manager',
+      emptyStart: '<strong>The conversation has not started</strong>Pick an example or write your own code, then press “Run simulation”.',
+      emptyEdit: '<strong>Edit your code</strong>When you are ready, press “Run simulation” (or Ctrl+Enter).',
+      bucketsLater: 'Buckets appear once the simulation starts.', noBuckets: 'No buckets yet.',
+      plan: 'plan', kept: 'kept by closure', empty: 'empty', custom: 'My own code',
+      console: 'Console', error: 'Unexpected simulator error: ',
+      exampleLabel: 'Choose an example', codeLabel: 'JavaScript code', speed: 'Speed'
+    }
+  };
+  var EXAMPLES = [
+    { az: 'Kitabdakı nümunə (students)', en: 'The book example (students)', code: "var students = [\n  { id: 14, name: 'Kyle' },\n  { id: 73, name: 'Suzy' },\n  { id: 112, name: 'Frank' },\n  { id: 6, name: 'Sarah' }\n];\n\nfunction getStudentName(studentID) {\n  for (let student of students) {\n    if (student.id == studentID) {\n      return student.name;\n    }\n  }\n}\n\nvar nextStudent = getStudentName(73);\nconsole.log(nextStudent);\n" },
+    { az: 'Hoisting və TDZ', en: 'Hoisting and TDZ', code: "console.log(a);\nsayHi();\nvar a = 5;\nconsole.log(a);\n\nfunction sayHi() {\n  console.log('Hi!');\n}\n\nconsole.log(b);\nlet b = 10;\n" },
+    { az: 'Closure: sayğac', en: 'Closure: counter', code: "function createCounter() {\n  let count = 0;\n  return function increment() {\n    count++;\n    return count;\n  };\n}\n\nconst counter = createCounter();\nconsole.log(counter());\nconsole.log(counter());\n" },
+    { az: 'var və let: bloklar', en: 'var vs let: blocks', code: "var x = 100;\n\n{\n  var x = 500;\n}\n\nlet a = x;\n\n{\n  let a = 10000;\n}\n\nconsole.log(a);\n" },
+    { az: 'Lexical scope: 10 yoxsa 50?', en: 'Lexical scope: 10 or 50?', code: "const discount = 10;\n\nfunction getDiscount() {\n  return discount;\n}\n\nfunction checkout() {\n  const discount = 50;\n  return getDiscount();\n}\n\nconsole.log(checkout());\n" },
+    { az: 'Döngü + setTimeout (var)', en: 'Loop + setTimeout (var)', code: "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 100);\n}\n" },
+    { az: 'Döngü + setTimeout (let)', en: 'Loop + setTimeout (let)', code: "for (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 100);\n}\n" },
+    { az: 'Təsadüfi global (strict mode-u yandır)', en: 'Accidental global (try strict mode)', code: "function calculateTotal(price, qty) {\n  totl = price * qty;\n  return totl;\n}\n\nconsole.log(calculateTotal(10, 3));\nconsole.log(totl);\n" },
+    { az: 'Undeclared və typeof', en: 'Undeclared and typeof', code: "let price;\nconsole.log(price);\nconsole.log(typeof qty);\nconsole.log(qty);\n" },
+    { az: 'Syntax xətası (Howdy)', en: 'Syntax error (Howdy)', code: "console.log('Howdy');\n\nsaySomething('Hello', 'Hi');\n\nfunction saySomething(greeting, greeting) {\n  'use strict';\n  console.log(greeting);\n}\n" }
+  ];
+
+  var lang = 'az';
+  try { var saved = localStorage.getItem('scope-sim-lang'); if (saved === 'az' || saved === 'en') lang = saved; } catch (e) {}
+  function t(k) { return I18N[lang][k]; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var code = $('code'), gutter = $('gutter'), examples = $('examples'), strict = $('strict');
+  var editorWrap = $('editorWrap'), codeview = $('codeview'), runBtn = $('runBtn'), editBtn = $('editBtn');
+  var script = $('script'), bucketsEl = $('buckets'), phaseLabel = $('phaseLabel'), counter = $('counter'), bar = $('bar');
+  var firstBtn = $('firstBtn'), prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), playBtn = $('playBtn'), lastBtn = $('lastBtn'), speed = $('speed');
+
+  var steps = [], idx = -1, timer = null, rendered = 0;
+  var codeLines = [], marked = [], curRange = null;
+  var mode = 'sub', groups = [], groupOf = [], subs = [], subOf = [];
+  try { var sm = localStorage.getItem('scope-sim-mode'); if (sm === 'group' || sm === 'step' || sm === 'sub') mode = sm; } catch (e) {}
+
+  function who(sp) {
+    var map = { Compiler: '<i>🛠️</i>Compiler', Engine: '<i>⚙️</i>Engine', SM: '<i>📒</i>Scope Manager', Konsol: '<i>▸</i>' + t('console') };
+    return map[sp] || esc(sp);
+  }
+
+  function fillExamples() {
+    var keep = examples.value;
+    examples.innerHTML = '';
+    EXAMPLES.forEach(function (ex, i) {
+      var o = document.createElement('option'); o.value = i; o.textContent = ex[lang]; examples.appendChild(o);
+    });
+    var c = document.createElement('option'); c.value = 'custom'; c.textContent = t('custom'); examples.appendChild(c);
+    examples.value = keep || '0';
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = t('htmlTitle');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    firstBtn.title = t('first'); lastBtn.title = t('last');
+    examples.setAttribute('aria-label', t('exampleLabel'));
+    code.setAttribute('aria-label', t('codeLabel'));
+    speed.setAttribute('aria-label', t('speed'));
+    fillExamples();
+    applyMode();
+  }
+  function applyMode() {
+    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+  }
+
+  function updateGutter() {
+    var n = code.value.split('\n').length, s = '';
+    for (var i = 1; i <= n; i++) s += i + (i < n ? '\n' : '');
+    gutter.textContent = s;
+  }
+  code.addEventListener('input', function () { updateGutter(); examples.value = 'custom'; });
+  code.addEventListener('scroll', function () { gutter.scrollTop = code.scrollTop; });
+  code.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = code.selectionStart, en = code.selectionEnd;
+      code.value = code.value.slice(0, s) + '  ' + code.value.slice(en);
+      code.selectionStart = code.selectionEnd = s + 2;
+      updateGutter();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  });
+  examples.addEventListener('change', function () {
+    if (examples.value === 'custom') return;
+    stopPlay();
+    code.value = EXAMPLES[+examples.value].code;
+    updateGutter();
+    if (!codeview.hidden) run();
+  });
+  strict.addEventListener('change', function () { if (!codeview.hidden) run(); });
+
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.lang === lang) return;
+      lang = b.dataset.lang;
+      try { localStorage.setItem('scope-sim-lang', lang); } catch (e) {}
+      applyLang();
+      if (!codeview.hidden) {
+        var keepIdx = idx;
+        run(keepIdx);
+      } else {
+        showIdle(code.dataset.edited === '1');
+      }
+    });
+  });
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function markup(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+
+  function engine() { return lang === 'en' ? window.ScopeSimEN : window.ScopeSimAZ; }
+
+  function run(startAt) {
+    stopPlay();
+    var src = code.value;
+    try { steps = engine().simulate(src, { strict: strict.checked }); }
+    catch (e) { steps = [{ speaker: 'Engine', text: t('error') + e.message, line: 1, kind: 'error', phase: 1, buckets: [] }]; }
+    var lines = src.split('\n'); codeLines = lines; marked = []; curRange = null;
+    codeview.innerHTML = lines.map(function (tx, i) {
+      return '<li data-line="' + (i + 1) + '"><span class="n">' + (i + 1) + '</span><span class="t">' + (esc(tx) || ' ') + '</span></li>';
+    }).join('');
+    editorWrap.hidden = true; codeview.hidden = false; runBtn.hidden = true; editBtn.hidden = false;
+    buildGroups();
+    script.innerHTML = ''; rendered = 0; idx = -1;
+    go(typeof startAt === 'number' && startAt >= 0 ? startAt : 0);
+  }
+  function showIdle(editing) {
+    script.innerHTML = '<div class="empty">' + (editing ? t('emptyEdit') : t('emptyStart')) + '</div>';
+    bucketsEl.innerHTML = '<div class="empty">' + esc(t('bucketsLater')) + '</div>';
+    phaseLabel.textContent = t('conversation'); counter.textContent = ''; bar.style.width = '0';
+  }
+  function edit() {
+    stopPlay();
+    codeview.hidden = true; editorWrap.hidden = false; runBtn.hidden = false; editBtn.hidden = true;
+    steps = []; groups = []; groupOf = []; subs = []; subOf = []; idx = -1; rendered = 0;
+    code.dataset.edited = '1';
+    showIdle(true);
+    updateButtons();
+    code.focus();
+  }
+  runBtn.addEventListener('click', function () { run(); });
+  editBtn.addEventListener('click', edit);
+
+  function stepEl(s, i) {
+    if (s.speaker === 'divider') {
+      var d = document.createElement('div'); d.className = 'divider'; d.textContent = s.text; d.dataset.i = i; return d;
+    }
+    var el = document.createElement('div');
+    el.className = 'say sp-' + s.speaker + (s.kind === 'error' ? ' k-error' : '') + (s.kind === 'done' ? ' k-done' : '');
+    el.dataset.i = i;
+    if (s.hl) el.dataset.hl = [s.hl.a, s.hl.b, s.hl.c, s.hl.d].join(',');
+    el.innerHTML = '<div class="who">' + who(s.speaker) + '</div><div class="txt">' + markup(s.text) + '</div>';
+    return el;
+  }
+
+  function buildGroups() {
+    var raw = [];
+    steps.forEach(function (s, i) {
+      var last = raw[raw.length - 1];
+      if (!last || last.key !== s.section) raw.push({ key: s.section, items: [] });
+      raw[raw.length - 1].items.push(i);
+    });
+    groups = [];
+    for (var k = 0; k < raw.length; k++) {
+      var g = raw[k];
+      var onlyDivider = g.items.every(function (i) { return steps[i].speaker === 'divider'; });
+      if (onlyDivider && k + 1 < raw.length) { raw[k + 1].items = g.items.concat(raw[k + 1].items); continue; }
+      g.last = g.items[g.items.length - 1];
+      groups.push(g);
+    }
+    groupOf = []; subs = []; subOf = [];
+    groups.forEach(function (g, gi) {
+      g.items.forEach(function (i) { groupOf[i] = gi; });
+      var parts = [];
+      g.items.forEach(function (i) {
+        var lastP = parts[parts.length - 1];
+        if (!lastP || lastP.key !== steps[i].sub) parts.push({ key: steps[i].sub, items: [] });
+        parts[parts.length - 1].items.push(i);
+      });
+      var real = function (p) { return p.items.filter(function (i) { return steps[i].speaker !== 'divider'; }).length; };
+      var merged = [];
+      parts.forEach(function (p) {
+        if (merged.length && real(p) < 2) merged[merged.length - 1].items = merged[merged.length - 1].items.concat(p.items);
+        else merged.push(p);
+      });
+      if (merged.length > 1 && real(merged[0]) < 2) { merged[1].items = merged[0].items.concat(merged[1].items); merged.shift(); }
+      g.subs = merged.map(function (p) {
+        var sp = { g: gi, items: p.items, last: p.items[p.items.length - 1], line: steps[p.items[p.items.length - 1]].subLine };
+        subs.push(sp);
+        p.items.forEach(function (i) { subOf[i] = subs.length - 1; });
+        return sp;
+      });
+    });
+  }
+
+  function groupInfo(g) {
+    var s = steps[g.last], a = s.secStart, b = s.secEnd;
+    var lines = a ? (a === b ? t('lineWord') + ' ' + a : t('linesWord') + ' ' + a + '–' + b) : '';
+    var title;
+    if (g.key === 'intro') title = t('secIntro');
+    else if (g.key === 'einit') title = t('secInit');
+    else if (g.key.charAt(0) === 't') title = t('secTimer') + (lines ? ' · ' + lines : '');
+    else title = lines;
+    return { title: title, phase: s.phase, a: a, b: b };
+  }
+
+  function renderGroups(gi, limit) {
+    script.innerHTML = '';
+    for (var k = 0; k <= gi; k++) {
+      var g = groups[k], info = groupInfo(g);
+      var det = document.createElement('details');
+      det.className = 'grp' + (k === gi ? ' cur' : '');
+      det.open = (k === gi);
+      var sum = document.createElement('summary');
+      sum.innerHTML = '<span class="gnum">' + (k + 1) + '</span><span class="gtitle">' + esc(info.title) + '</span>' +
+        '<span class="gphase p' + info.phase + '">' + esc(info.phase === 1 ? t('passShort1') : t('passShort2')) + '</span>' +
+        '<span class="gcount" title="' + esc(t('stepsWord')) + '">' + g.items.length + '</span>';
+      det.appendChild(sum);
+      var body = document.createElement('div'); body.className = 'gbody';
+      var showSubs = g.subs.length > 1;
+      var curSubIdx = limit != null ? subOf[limit] : -1;
+      g.subs.forEach(function (sp, si) {
+        if (limit != null && k === gi && sp.items[0] > limit) return;
+        var holder = body;
+        if (showSubs) {
+          holder = document.createElement('div');
+          var isCur = k === gi && limit != null && subs.indexOf(sp) === curSubIdx;
+          holder.className = 'sub' + (isCur ? ' cursub' : '');
+          var hd = document.createElement('div'); hd.className = 'subhead';
+          hd.textContent = (si + 1) + '/' + g.subs.length + (sp.line ? ' · ' + t('lineWord') + ' ' + sp.line : '');
+          holder.appendChild(hd);
+          body.appendChild(holder);
+        }
+        sp.items.forEach(function (i) { if (limit != null && k === gi && i > limit) return; holder.appendChild(stepEl(steps[i], i)); });
+      });
+      det.appendChild(body);
+      script.appendChild(det);
+    }
+  }
+
+  function go(n) {
+    if (!steps.length) return;
+    n = Math.max(0, Math.min(steps.length - 1, n));
+    var prev = idx, lo, hi, pb = null;
+    var inGroups = mode !== 'step';
+    if (mode === 'group') n = groups[groupOf[n]].last;
+    else if (mode === 'sub') n = subs[subOf[n]].last;
+    idx = n;
+    var s = steps[n];
+
+    if (inGroups) {
+      var gi = groupOf[n], info = groupInfo(groups[gi]);
+      renderGroups(gi, mode === 'sub' ? n : null);
+      var curEl = script.querySelector('.cursub') || script.querySelector('.grp.cur');
+      if (curEl) script.scrollTop = Math.max(0, curEl.getBoundingClientRect().top - script.getBoundingClientRect().top + script.scrollTop - 4);
+      phaseLabel.textContent = info.phase === 1 ? t('phase1') : t('phase2');
+      if (mode === 'sub') {
+        var si2 = subOf[n];
+        counter.textContent = t('subWord') + ' ' + (si2 + 1) + ' / ' + subs.length;
+        lo = hi = subs[si2].line || s.line;
+        if (si2 > 0 && prev === subs[si2 - 1].last) pb = steps[prev].buckets;
+      } else {
+        counter.textContent = t('groupWord') + ' ' + (gi + 1) + ' / ' + groups.length;
+        lo = info.a || s.line; hi = info.b || s.line;
+        if (gi > 0 && prev === groups[gi - 1].last) pb = steps[prev].buckets;
+      }
+    } else {
+      if (n + 1 < rendered) {
+        while (script.children.length > n + 1) script.removeChild(script.lastChild);
+        rendered = n + 1;
+      } else {
+        var frag = document.createDocumentFragment();
+        for (var i = rendered; i <= n; i++) frag.appendChild(stepEl(steps[i], i));
+        script.appendChild(frag);
+        rendered = n + 1;
+      }
+      var kids = script.children;
+      for (var k = 0; k < kids.length; k++) {
+        var j = +kids[k].dataset.i;
+        kids[k].classList.toggle('cur', j === n);
+        kids[k].classList.toggle('recent', j >= n - 1 && j <= n);
+      }
+      var last = kids[kids.length - 1];
+      if (last) last.scrollIntoView({ block: 'nearest' });
+      phaseLabel.textContent = s.phase === 1 ? t('phase1') : t('phase2');
+      counter.textContent = (n + 1) + ' / ' + steps.length;
+      lo = hi = s.line;
+      if (prev >= 0 && prev === n - 1) pb = steps[prev].buckets;
+    }
+    bar.style.width = ((n + 1) / steps.length * 100) + '%';
+
+    var rr = null;
+    if (mode === 'step') rr = s.hl;
+    else if (mode === 'sub') rr = (function () { var its = subs[subOf[n]].items; for (var q = 0; q < its.length; q++) if (steps[its[q]].speaker !== 'divider') return steps[its[q]].shl || steps[its[q]].hl; return null; })();
+    if (rr) { lo = rr.a; hi = rr.c; }
+    var lis = codeview.children;
+    for (var m = 0; m < lis.length; m++) lis[m].classList.toggle('cur', m + 1 >= lo && m + 1 <= hi);
+    curRange = rr; paint(rr);
+    var li = lis[lo - 1];
+    if (li) li.scrollIntoView({ block: 'nearest' });
+
+    renderBuckets(s.buckets, pb);
+    updateButtons();
+  }
+
+  function paint(r) {
+    var lis = codeview.children;
+    marked.forEach(function (ln) { var li = lis[ln - 1]; if (li) li.querySelector('.t').innerHTML = esc(codeLines[ln - 1]) || ' '; });
+    marked = [];
+    if (!r) return;
+    for (var ln = r.a; ln <= r.c; ln++) {
+      var line = codeLines[ln - 1]; if (line == null) continue;
+      var from = ln === r.a ? r.b : 0, to = ln === r.c ? r.d : line.length;
+      while (from < to && /\s/.test(line.charAt(from))) from++;
+      while (to > from && /\s/.test(line.charAt(to - 1))) to--;
+      if (to <= from) continue;
+      lis[ln - 1].querySelector('.t').innerHTML = esc(line.slice(0, from)) + '<mark>' + esc(line.slice(from, to)) + '</mark>' + esc(line.slice(to));
+      marked.push(ln);
+    }
+  }
+  function rangeOf(el) {
+    var q = el.closest ? el.closest('.say[data-hl]') : null;
+    if (!q) return undefined;
+    var p = q.dataset.hl.split(',').map(Number);
+    return { a: p[0], b: p[1], c: p[2], d: p[3] };
+  }
+  script.addEventListener('mouseover', function (e) { var r = rangeOf(e.target); if (r) { paint(r); } });
+  script.addEventListener('mouseleave', function () { paint(curRange); });
+  script.addEventListener('click', function (e) { var r = rangeOf(e.target); if (r) { paint(r); var li = codeview.children[r.a - 1]; if (li) li.scrollIntoView({ block: 'nearest' }); } });
+
+  function stepTo(dir) {
+    if (mode === 'sub') {
+      var si = subOf[idx] + dir;
+      if (si < 0 || si >= subs.length) return;
+      go(subs[si].last);
+    } else if (mode === 'group') {
+      var gi = groupOf[idx] + dir;
+      if (gi < 0 || gi >= groups.length) return;
+      go(groups[gi].last);
+    } else go(idx + dir);
+  }
+  function atEnd() { return mode === 'sub' ? subOf[idx] >= subs.length - 1 : mode === 'group' ? groupOf[idx] >= groups.length - 1 : idx >= steps.length - 1; }
+  function atStart() { return mode === 'sub' ? subOf[idx] <= 0 : mode === 'group' ? groupOf[idx] <= 0 : idx <= 0; }
+
+  function renderBuckets(list, prevList) {
+    if (!list || !list.length) { bucketsEl.innerHTML = '<div class="empty">' + esc(t('noBuckets')) + '</div>'; return; }
+    var prevVals = {};
+    if (prevList) prevList.forEach(function (b) { b.vars.forEach(function (v) { prevVals[b.id + ':' + v.name] = v.display; }); });
+    var byId = {}, roots = [];
+    list.forEach(function (b) { byId[b.id] = { b: b, kids: [] }; });
+    list.forEach(function (b) { if (b.parent && byId[b.parent]) byId[b.parent].kids.push(byId[b.id]); else roots.push(byId[b.id]); });
+    function draw(nd) {
+      var b = nd.b;
+      var marbles = b.vars.map(function (v) {
+        var key = b.id + ':' + v.name;
+        var fresh = prevList && prevVals[key] !== v.display;
+        return '<li class="marble' + (v.locked ? ' locked' : '') + (fresh ? ' fresh' : '') + '" title="' + esc(v.kind) + '">' +
+          '<span class="dot"></span><b>' + esc(v.name) + '</b><span class="val">' + esc(v.display) + '</span></li>';
+      }).join('');
+      var tag = b.planned ? t('plan') : (b.retained ? t('kept') : '');
+      return '<div class="bucket c-' + b.color + (b.planned ? ' planned' : '') + (b.retained ? ' retained' : '') + '">' +
+        '<div class="bucket-name">' + b.emoji + ' ' + esc(b.label) + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</div>' +
+        (marbles ? '<ul class="marbles">' + marbles + '</ul>' : '<div class="bucket-empty">' + esc(t('empty')) + '</div>') +
+        (nd.kids.length ? '<div class="kids">' + nd.kids.map(draw).join('') + '</div>' : '') + '</div>';
+    }
+    bucketsEl.innerHTML = roots.map(draw).join('');
+  }
+
+  function updateButtons() {
+    var has = steps.length > 0 && idx >= 0;
+    firstBtn.disabled = !has || atStart();
+    prevBtn.disabled = !has || atStart();
+    nextBtn.disabled = !has || atEnd();
+    lastBtn.disabled = !has || atEnd();
+    playBtn.disabled = !has || (atEnd() && !timer);
+    playBtn.textContent = timer ? t('pause') : t('play');
+  }
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; } updateButtons(); }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (!steps.length || atEnd()) return;
+    timer = setInterval(function () {
+      if (atEnd()) { stopPlay(); return; }
+      stepTo(1);
+    }, +speed.value * (mode === 'group' ? 2.5 : mode === 'sub' ? 1.6 : 1));
+    updateButtons();
+  }
+  speed.addEventListener('change', function () { if (timer) { stopPlay(); togglePlay(); } });
+  firstBtn.addEventListener('click', function () { stopPlay(); go(0); });
+  prevBtn.addEventListener('click', function () { stopPlay(); stepTo(-1); });
+  nextBtn.addEventListener('click', function () { stopPlay(); stepTo(1); });
+  lastBtn.addEventListener('click', function () { stopPlay(); go(steps.length - 1); });
+  playBtn.addEventListener('click', togglePlay);
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.mode === mode) return;
+      stopPlay();
+      mode = b.dataset.mode;
+      try { localStorage.setItem('scope-sim-mode', mode); } catch (e) {}
+      applyMode();
+      if (steps.length) {
+        var keep = idx;
+        script.innerHTML = ''; rendered = 0; idx = -1;
+        go(keep);
+      }
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (document.activeElement === code || document.activeElement.tagName === 'SELECT' || !steps.length) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stopPlay(); stepTo(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stopPlay(); stepTo(-1); }
+    else if (e.key === ' ' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'SUMMARY') { e.preventDefault(); togglePlay(); }
+  });
+
+  applyLang();
+  showIdle(false);
+  code.value = EXAMPLES[0].code;
+  updateGutter();
+  updateButtons();
+})();
+</script>
+</body>
+</html>
