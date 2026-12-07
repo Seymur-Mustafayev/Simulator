@@ -4,6 +4,10 @@ import { useT } from './i18n';
 import { useSettings, type Theme } from './settings';
 import { SandboxPage } from './features/sandbox/SandboxPage';
 import { PracticePage } from './features/practice/PracticePage';
+import { ReviewPage } from './features/review/ReviewPage';
+import { questions } from './content/bank';
+import { dueQuestions, liveStreak } from './progress/model';
+import { today, useProgress } from './progress/store';
 
 function Layout() {
   const { t, lang } = useT();
@@ -21,6 +25,7 @@ function Layout() {
         <Link to="/" className="mr-2 font-bold text-ink no-underline">📒 {t('appName')}</Link>
         <NavLink to="/" end className={nav}>{t('navHome')}</NavLink>
         <NavLink to="/practice" className={nav}>{t('navPractice')}</NavLink>
+        <NavLink to="/review" className={nav}>{t('navReview')}</NavLink>
         <NavLink to="/sandbox" className={nav}>{t('navSandbox')}</NavLink>
         <NavLink to="/settings" className={nav}>{t('navSettings')}</NavLink>
         <span className="flex-1" />
@@ -37,11 +42,21 @@ function Layout() {
 
 function Home() {
   const { t } = useT();
+  const progress = useProgress((p) => p.state);
+  const due = dueQuestions(progress, questions, today()).length;
   return (
     <div className="mx-auto max-w-2xl p-6">
       <h1 className="text-2xl font-bold">{t('appName')}</h1>
       <p className="text-muted">{t('homeIntro')}</p>
-      <Link to="/sandbox" className="btn primary mt-3 no-underline">{t('openSandbox')}</Link>
+      <p className="flex flex-wrap gap-4 text-lg">
+        <span>🔥 {t('streak')}: <b>{liveStreak(progress, today())}</b></span>
+        <span>📚 {t('dueToday')}: <b>{due}</b></span>
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link to="/practice" className="btn primary no-underline">{t('startPractice')}</Link>
+        <Link to="/review" className="btn no-underline">{t('navReview')}</Link>
+        <Link to="/sandbox" className="btn no-underline">{t('openSandbox')}</Link>
+      </div>
     </div>
   );
 }
@@ -75,6 +90,7 @@ const router = createBrowserRouter([
   { element: <Layout />, children: [
     { path: '/', element: <Home /> },
     { path: '/practice', element: <PracticePage /> },
+    { path: '/review', element: <ReviewPage /> },
     { path: '/sandbox', element: <SandboxPage /> },
     { path: '/settings', element: <Settings /> },
   ] },

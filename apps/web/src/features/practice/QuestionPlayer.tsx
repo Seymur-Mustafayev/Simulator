@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Step } from '@scope/engine';
 import { CodeView, type Highlight } from '../../components/CodeView';
 import { useT } from '../../i18n';
@@ -7,6 +7,7 @@ import type { Question } from '../../content/bank';
 import { questionType } from '../../question-types/registry';
 import type { GradeResult } from '../../question-types/types';
 import { FeedbackCard } from './FeedbackCard';
+import { useProgress } from '../../progress/store';
 
 /** One question: run the engine for ground truth, collect an answer, grade it. Remount per question (key=q.id). */
 export function QuestionPlayer({ q }: { q: Question }) {
@@ -19,6 +20,15 @@ export function QuestionPlayer({ q }: { q: Question }) {
   // hint ladder: 0–2 hints shown, then the answer can be revealed
   const [hintsUsed, setHintsUsed] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const record = useProgress((p) => p.record);
+  const recorded = useRef(false);
+  // only the first verdict of a visit counts for spaced repetition; retries are practice
+  const finish = (r: GradeResult<unknown>, wasRevealed: boolean) => {
+    setResult(r);
+    if (recorded.current) return;
+    recorded.current = true;
+    record({ qid: q.id, correct: r.correct, hintsUsed, revealed: wasRevealed, trains: q.misconceptionIds, diagnosed: r.misconceptionIds });
+  };
 
   useEffect(() => {
     let live = true;
@@ -36,8 +46,8 @@ export function QuestionPlayer({ q }: { q: Question }) {
     if (!steps) return;
     const sol = type.solution(q, steps);
     setAnswer(sol);
-    setResult(type.grade(q, sol, steps));
     setRevealed(true);
+    finish(type.grade(q, sol, steps), true);
   };
 
   return (
@@ -64,7 +74,7 @@ export function QuestionPlayer({ q }: { q: Question }) {
           <div className="flex flex-wrap gap-2">
             {!result && (
               <button type="button" className="btn primary" disabled={!type.complete(answer)}
-                onClick={() => setResult(type.grade(q, answer, steps))}>{t('check')}</button>
+                onClick={() => finish(type.grade(q, answer, steps), false)}>{t('check')}</button>
             )}
             {result && !result.correct && !revealed && (
               <button type="button" className="btn" onClick={() => { setResult(null); setAnswer(type.initial(q, steps)); }}>{t('tryAgain')}</button>

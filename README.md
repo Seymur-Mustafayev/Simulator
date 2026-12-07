@@ -67,7 +67,6 @@ an exact step (the Replay button of the feedback card will use this).
 - **The question bank is a test.** `apps/web/src/content/bank.test.ts` parses every question,
   runs it through the engine (no Unsupported/limit/syntax errors), and checks the expected answer
   grades as correct. The zod record over the misconception enum makes the taxonomy exhaustive.
-- **Practice order is the bank order** for now; M6 replaces it with spaced repetition.
 - **Step-order (type 4)** grades a sequence of event tokens (`source:x`, `target:x`, `out:…`, `err:…`)
   with an LCS diff, so each card is marked ok / missing / extra / out of place. A SOURCE and TARGET
   swapped next to each other is diagnosed as target-vs-source.
@@ -97,3 +96,16 @@ an exact step (the Replay button of the feedback card will use this).
 - **Write-code grading stays pure:** the view runs the tests and stores the outputs in the answer
   (tagged with the code they ran for), and the grader only compares. Editing the code makes the
   runs stale, so "Check" needs a fresh run.
+- **Progress** (`apps/web/src/progress/`): the pure model (`model.ts`) is separate from storage.
+  `ProgressRepository` is the one seam; `LocalProgressRepository` uses localStorage (`scope-progress`),
+  validates with zod and falls back to empty progress on corrupt data or an unknown `version`.
+  A backend is a new repository.
+- **Spaced repetition = Leitner boxes 1–5**, due again after 1/2/4/8/16 days. A clean answer moves
+  up a box; a correct answer with hints stays in its box; a wrong or revealed answer goes back to
+  box 1. Only the first verdict per visit counts, so "try again" is practice and not a promotion.
+- **Practice picks the next question:** a due card first (most overdue), else an unseen question
+  on the weakest misconception, else the card that is due soonest. `?q=id` still opens a specific one.
+- **Mastery per misconception** is a moving average (rate 0.3): clean = 1, with hints = 0.5,
+  wrong/revealed = 0. A misconception diagnosed from a wrong answer moves toward 0.
+- **Streak** counts consecutive local calendar days with at least one answer, and shows 0 once a
+  day is missed.
