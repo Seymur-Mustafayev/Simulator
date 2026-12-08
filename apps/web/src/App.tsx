@@ -2,9 +2,6 @@ import { useEffect } from 'react';
 import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from 'react-router';
 import { useT } from './i18n';
 import { useSettings, type Theme } from './settings';
-import { SandboxPage } from './features/sandbox/SandboxPage';
-import { PracticePage } from './features/practice/PracticePage';
-import { ReviewPage } from './features/review/ReviewPage';
 import { questions } from './content/bank';
 import { dueQuestions, liveStreak } from './progress/model';
 import { today, useProgress } from './progress/store';
@@ -26,6 +23,7 @@ function Layout() {
         <NavLink to="/" end className={nav}>{t('navHome')}</NavLink>
         <NavLink to="/practice" className={nav}>{t('navPractice')}</NavLink>
         <NavLink to="/review" className={nav}>{t('navReview')}</NavLink>
+        <NavLink to="/bank" className={nav}>{t('navBank')}</NavLink>
         <NavLink to="/sandbox" className={nav}>{t('navSandbox')}</NavLink>
         <NavLink to="/settings" className={nav}>{t('navSettings')}</NavLink>
         <span className="flex-1" />
@@ -93,9 +91,11 @@ function Settings() {
 const router = createBrowserRouter([
   { element: <Layout />, children: [
     { path: '/', element: <Home /> },
-    { path: '/practice', element: <PracticePage /> },
-    { path: '/review', element: <ReviewPage /> },
-    { path: '/sandbox', element: <SandboxPage /> },
+    // Route-level code splitting: CodeMirror and the question views load only on the pages that use them.
+    { path: '/practice', lazy: async () => ({ Component: (await import('./features/practice/PracticePage')).PracticePage }) },
+    { path: '/review', lazy: async () => ({ Component: (await import('./features/review/ReviewPage')).ReviewPage }) },
+    { path: '/bank', lazy: async () => ({ Component: (await import('./features/bank/BankPage')).BankPage }) },
+    { path: '/sandbox', lazy: async () => ({ Component: (await import('./features/sandbox/SandboxPage')).SandboxPage }) },
     { path: '/settings', element: <Settings /> },
   ] },
 ]);

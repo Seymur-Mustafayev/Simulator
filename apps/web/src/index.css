@@ -5,7 +5,8 @@
   --bg: #E9EDF2; --panel: #FFFFFF; --panel-2: #F4F6F9; --ink: #1A2130; --muted: #5A6476; --line: #D3DAE4;
   --focus: #2F5BD8; --code-bg: #F7F8FB; --hl: #FFF4C2; --hl-edge: #E2B400;
   --c-red: #D93C43; --c-blue: #3558D6; --c-green: #25935A; --c-orange: #DC6B1F; --c-purple: #8447C2; --c-brown: #95603F;
-  --compiler: #4B5B84; --compiler-bg: #EEF1F8; --engine: #A8620F; --engine-bg: #FCF3E6; --sm: #3A4556; --sm-bg: #F3F4F6;
+  --syn-str: #1E7A4A; --syn-num: #A94E10; /* darker code tokens: ≥4.5:1 on --code-bg and --hl */
+  --compiler: #4B5B84; --compiler-bg: #EEF1F8; --engine: #8A4F0A; --engine-bg: #FCF3E6; --sm: #3A4556; --sm-bg: #F3F4F6;
   --console-bg: #1D2432; --console-ink: #E7EBF2; --error: #C4262E; --error-bg: #FDEEEE; --done: #1F7A4B;
   color-scheme: light;
 }
@@ -13,7 +14,7 @@
   :root:not([data-theme='light']) {
     --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
     --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
-    --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+    --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68; --syn-str: #4CC482; --syn-num: #F28C45;
     --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
     --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
     color-scheme: dark;
@@ -22,7 +23,7 @@
 :root[data-theme='dark'] {
   --bg: #12161E; --panel: #1A202B; --panel-2: #212835; --ink: #E4E9F1; --muted: #9AA4B5; --line: #2F3848;
   --focus: #7D9BFF; --code-bg: #161B24; --hl: #3A3316; --hl-edge: #D9A900;
-  --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68;
+  --c-red: #F0646A; --c-blue: #7390FF; --c-green: #4CC482; --c-orange: #F28C45; --c-purple: #B084EA; --c-brown: #C38C68; --syn-str: #4CC482; --syn-num: #F28C45;
   --compiler: #A9B7DB; --compiler-bg: #232B3C; --engine: #F0B45E; --engine-bg: #2E2718; --sm: #C3CBD8; --sm-bg: #232833;
   --console-bg: #0D1118; --console-ink: #E7EBF2; --error: #FF7A80; --error-bg: #3A1D20; --done: #5FD295;
   color-scheme: dark;

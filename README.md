@@ -20,7 +20,13 @@ apps/tutor-proxy   optional Claude tutor proxy (credentials stay server-side)
 npm install
 npm run check        # lint + typecheck + tests
 npm run dev -w @scope/web   # http://localhost:5173
+npm run e2e          # Playwright smoke + axe; starts the dev server if it isn't running
 ```
+
+`npm run e2e` needs a browser: run `npx playwright install chromium` once, or use an installed
+one with `PW_CHANNEL=msedge` (or `chrome`).
+
+Pages: Home, Practice (`?q=id`), Review, Question bank (`/bank?type=&mc=&ch=` filters), Sandbox, Settings.
 
 Optional AI tutor (Settings → AI tutor). The site works fully without it.
 
@@ -32,7 +38,7 @@ npm start -w @scope/tutor-proxy   # http://127.0.0.1:8787, Vite proxies /api/tut
 Proxy env: `PORT`, `HOST`, `ALLOWED_ORIGINS` (comma-separated, default `http://localhost:5173`).
 
 The sandbox accepts `?code=…&strict=1&step=N&mode=group|sub|step`, so any run can be linked to
-an exact step (the Replay button of the feedback card will use this).
+an exact step; the feedback card's Replay button uses this.
 
 ## Decisions
 
@@ -131,3 +137,15 @@ an exact step (the Replay button of the feedback card will use this).
   "not connected".
 - **Plain `fetch`** in the tutor panel instead of TanStack Query: one mutation with no caching.
   Nothing is sent while the toggle is off (the panel isn't rendered).
+- **Route-level code splitting** (react-router `lazy`): CodeMirror and the question views load only
+  on Practice/Sandbox. The main chunk still holds the engine + acorn (~200 kB gzip) because Home
+  and the question bank need them; not worth more work for a learning site.
+- **Contrast fixes from axe:** syntax strings/numbers have their own darker light-mode tokens
+  (`--syn-str`, `--syn-num`) so the bucket palette stays as it was; bucket names mix their colour
+  toward the text colour; the faded past messages in the conversation are no longer faded
+  (0.72 opacity fell to ~2.7:1); tokens inside the yellow fragment highlight are forced dark.
+- **e2e scope:** one smoke path per page, one question of each type through the hint ladder,
+  a real right and wrong answer, Replay into the sandbox, the language switch, and axe (WCAG 2.2 AA)
+  on every page plus the feedback card and a sandbox run in light and dark.
+- **Engine timeout 10 s** (was 4 s): the engine caps its own steps and loops, so the timeout only
+  catches a hung worker; 4 s was too tight for loading the worker on a slow or busy machine.

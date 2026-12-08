@@ -47,6 +47,7 @@ const theme = EditorView.theme({
   '.cm-gutters': { backgroundColor: 'var(--code-bg)', color: 'var(--muted)', borderRight: '1px solid var(--line)' },
   '.cm-cur': { backgroundColor: 'var(--hl)', boxShadow: 'inset 3px 0 0 var(--hl-edge)' },
   '.cm-frag': { backgroundColor: 'var(--hl-edge)', color: '#1A2130', borderRadius: '3px' },
+  '.cm-frag *': { color: '#1A2130 !important' }, // syntax colours are unreadable on the yellow fragment
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
   '&.cm-focused': { outline: 'none' },
 });
@@ -54,8 +55,8 @@ const theme = EditorView.theme({
 // Token colours from the bucket palette; CSS variables make them follow the light/dark theme.
 const syntax = syntaxHighlighting(HighlightStyle.define([
   { tag: [tags.keyword, tags.definitionKeyword, tags.modifier, tags.controlKeyword], color: 'var(--c-purple)' },
-  { tag: [tags.string, tags.special(tags.string)], color: 'var(--c-green)' },
-  { tag: [tags.number, tags.bool, tags.null], color: 'var(--c-orange)' },
+  { tag: [tags.string, tags.special(tags.string)], color: 'var(--syn-str)' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'var(--syn-num)' },
   { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: 'var(--c-blue)' },
   { tag: tags.comment, color: 'var(--muted)', fontStyle: 'italic' },
 ]));
@@ -73,6 +74,7 @@ export function CodeView({ value, onChange, readOnly, highlight, onRun, label }:
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const ro = useRef(new Compartment());
+  const aria = useRef(new Compartment());
   const cb = useRef({ onChange, onRun });
   cb.current = { onChange, onRun };
 
@@ -89,7 +91,7 @@ export function CodeView({ value, onChange, readOnly, highlight, onRun, label }:
           theme,
           highlightField,
           ro.current.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
-          EditorView.contentAttributes.of({ 'aria-label': label }),
+          aria.current.of(EditorView.contentAttributes.of({ 'aria-label': label })),
           EditorView.updateListener.of((u) => { if (u.docChanged) cb.current.onChange?.(u.state.doc.toString()); }),
         ],
       }),
@@ -106,6 +108,10 @@ export function CodeView({ value, onChange, readOnly, highlight, onRun, label }:
   useEffect(() => {
     view.current!.dispatch({ effects: ro.current.reconfigure([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]) });
   }, [readOnly]);
+
+  useEffect(() => {
+    view.current!.dispatch({ effects: aria.current.reconfigure(EditorView.contentAttributes.of({ 'aria-label': label })) });
+  }, [label]);
 
   useEffect(() => {
     const v = view.current!;

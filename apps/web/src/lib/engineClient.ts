@@ -3,7 +3,8 @@ import type { SimulateOptions, Step } from '@scope/engine';
 export class SimulationTimeout extends Error {}
 
 /** Run the engine in a fresh Web Worker; terminate it if it doesn't answer within timeoutMs. */
-export function runSimulation(src: string, opts: SimulateOptions = {}, timeoutMs = 4000): Promise<Step[]> {
+export function runSimulation(src: string, opts: SimulateOptions = {}, timeoutMs = 10_000): Promise<Step[]> {
+  // the engine caps its own steps and loops; this only catches a hung worker, and also covers loading it on a slow device
   // shortcut: one worker per run (~ms to spin up); pool it if runs become frequent (e.g. live grading)
   const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
   return new Promise<Step[]>((resolve, reject) => {

@@ -8,8 +8,7 @@
 .seg button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
 .field { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
 
-.say { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 8px 10px; border-radius: 8px; border-left: 3px solid transparent; opacity: 0.72; transition: opacity 0.15s; }
-.say.cur, .say.recent, .grp .say { opacity: 1; }
+.say { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 8px 10px; border-radius: 8px; border-left: 3px solid transparent; }
 .say.cur { box-shadow: 0 0 0 1px var(--line) inset; }
 .say[data-hl] { cursor: pointer; }
 .say[data-hl]:hover { box-shadow: 0 0 0 1px var(--hl-edge) inset; }
@@ -54,7 +53,7 @@
 .bucket-root > .bucket:first-child { margin-top: 0; }
 .bucket.planned { border-style: dashed; background: transparent; }
 .bucket.retained { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
-.bucket-name { font-weight: 600; font-size: 0.88rem; color: var(--c); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.bucket-name { font-weight: 600; font-size: 0.88rem; color: color-mix(in srgb, var(--c) 70%, var(--ink)); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .bucket-name small { color: var(--muted); font-weight: 500; }
 .marbles { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
 .marble { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px 3px 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 0.82rem; }

@@ -50,7 +50,7 @@ export function Conversation({ steps, g, mode, idx, onRange }: Props) {
     return (
       <div ref={box} className="flex flex-col gap-1.5">
         {steps.slice(0, idx + 1).map((s, i) => (
-          <Line key={i} s={s} cls={i === idx ? 'cur recent' : i === idx - 1 ? 'recent' : ''} onRange={onRange} />
+          <Line key={i} s={s} cls={i === idx ? 'cur' : ''} onRange={onRange} />
         ))}
       </div>
     );
