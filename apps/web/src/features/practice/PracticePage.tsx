@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useT } from '../../i18n';
 import { questions } from '../../content/bank';
@@ -12,6 +13,8 @@ export function PracticePage() {
   const progress = useProgress((p) => p.state);
   const q = questions.find((x) => x.id === params.get('q')) ?? nextQuestion(progress, questions, today()) ?? questions[0]!;
   const next = () => setParams({ q: (nextQuestion(progress, questions, today(), q.id) ?? q).id });
+  // pin the pick in the URL: recording an answer changes progress, which would otherwise re-pick mid-question
+  useEffect(() => { if (params.get('q') !== q.id) setParams({ q: q.id }, { replace: true }); }, [params, q.id, setParams]);
   const card = progress.cards[q.id];
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">

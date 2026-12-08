@@ -32,6 +32,17 @@ test('right answer is graded correct', async ({ page }) => {
   await expect(page.getByText('✓ Düzdür!')).toBeVisible();
 });
 
+test('practice without ?q stays on the picked question after answering', async ({ page }) => {
+  await page.goto('/practice');
+  await expect(page).toHaveURL(/\?q=/);
+  const url = page.url();
+  await page.getByRole('button', { name: /İpucu \(1\/2\)/ }).click();
+  await page.getByRole('button', { name: /İpucu \(2\/2\)/ }).click();
+  await page.getByRole('button', { name: 'Cavabı göstər' }).click();
+  await expect(page.getByText('Cavab göstərildi').first()).toBeVisible();
+  expect(page.url()).toBe(url);
+});
+
 // One question of each type, answered through the hint ladder: 2 hints, then reveal (grades the engine's solution).
 for (const id of ['po-var-hoist', 'bm-global-basics', 'lt-basic-source-target', 'so-write-then-read', 'se-tdz-in-function', 'wc-make-counter', 'cc-lexical-not-dynamic']) {
   test(`${id}: hints then reveal`, async ({ page }) => {
