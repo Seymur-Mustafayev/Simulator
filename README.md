@@ -37,6 +37,15 @@ npm start -w @scope/tutor-proxy   # http://127.0.0.1:8787, Vite proxies /api/tut
 
 Proxy env: `PORT`, `HOST`, `ALLOWED_ORIGINS` (comma-separated, default `http://localhost:5173`).
 
+### Deploy (Vercel)
+
+`vercel.json` makes one Vercel project with two services: `web` (Vite static site, public at `/`,
+with an `index.html` fallback for client routes) and `tutor-proxy` (Node function
+`apps/tutor-proxy/src/handler.ts`, public at `/api/tutor` only). There are no service bindings:
+the browser calls `/api/tutor` on the same domain, and the proxy calls only the Claude API.
+Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables. Without it, the tutor
+answers "not connected" and the rest of the site works. `vercel dev` runs both services locally.
+
 The sandbox accepts `?code=…&strict=1&step=N&mode=group|sub|step`, so any run can be linked to
 an exact step; the feedback card's Replay button uses this.
 
@@ -149,3 +158,7 @@ an exact step; the feedback card's Replay button uses this.
   on every page plus the feedback card and a sandbox run in light and dark.
 - **Engine timeout 10 s** (was 4 s): the engine caps its own steps and loops, so the timeout only
   catches a hung worker; 4 s was too tight for loading the worker on a slow or busy machine.
+- **Vercel services:** the proxy's handler is a plain `(req, res)` export, which Vercel runs as a function
+  and `server.ts` wraps for local runs. The site's own origin is always allowed (Origin host =
+  request host), so no per-deployment `ALLOWED_ORIGINS` is needed. Behind Vercel, the client IP
+  for rate limiting comes from `x-forwarded-for`. Rate limits are per function instance.
